@@ -233,7 +233,7 @@ A Kizo scan (GDPR, AI Act, ePrivacy) on 2026-11-25 listed 14 findings to review.
   requirement files together. Accepted risk until streamlit lifts the cap. The
   format allowlist from the entry above limits decoding to JPEG, PNG, WEBP, GIF
   and AVIF, which removes the EPS, TIFF, PDF and FPX advisories, not the JPEG,
-  PNG and GIF ones.
+  PNG and GIF ones. Lifted on 2026-12-11, see below.
 - Not changed: the five "no timeout" findings are false positives (each call
   passes a timeout, through a parameter or `get_checked`), and the plaintext
   endpoint in `services/health_dashboard.py` is the internal compose network.
@@ -257,3 +257,19 @@ them in plain words only. It now gives the legal name of each right next to the
 plain one (access, rectification, erasure, restriction, data portability,
 object), titles the section "Purposes of processing and legal basis", and calls
 the issue link the repository's contact form. No personal email is added.
+
+## 2026-12-11: Pillow 13.0.0 and streamlit 1.68.0
+
+streamlit 1.68.0 accepts `pillow<14`, which lifts the cap behind the accepted
+risk of 2026-11-25. Pillow moves from 12.3.0 to 13.0.0 and streamlit from 1.54.0
+to 1.68.0, so both requirement files still resolve together. OSV lists 43
+GitHub advisories against 12.3.0 and none against 13.0.0; the ones in decoders
+this project uses include GHSA-8g5g-8vmr-9782 (JPEG), GHSA-g4qv-2jxx-769h (PNG),
+GHSA-65qm-jvmh-6pqg and GHSA-74r2-7ff9-mjj2 (GIF).
+
+`Image.resize` gives slightly different pixels in 13.0.0. On 30 synthetic
+images, `brand_colour_share`, `background_luminance` and `accent_colour_count`
+came out identical; `palette_hex` moved on 5 and `dominant_colour_hex` on 1, by
+a few units per channel (`#7d7c80` to `#7f8080`). Neither feeds a published
+number (one is free text, the other an unused list), and rows already collected
+keep their values: only a new capture sees the drift.
