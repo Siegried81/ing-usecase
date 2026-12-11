@@ -222,3 +222,20 @@ def test_the_unfinished_last_week_is_not_stored(monkeypatch):
     assert conn.execute("SELECT date, value FROM trends_data ORDER BY date").fetchall() == [
         ("2026-01-04", 50), ("2026-01-11", 60),
     ]
+
+
+# --- share of search ---------------------------------------------------------
+def test_aggregate_share_has_no_nan_when_the_window_holds_no_volume(monkeypatch, cfg):
+    """A 0/0 division gave a NaN share per bank; both copies now report no shares."""
+    analysis = _load("si_share", "analysis/share_of_search.py", monkeypatch)
+    export = _load("si_export_zero", "export/export_common.py", monkeypatch)
+    conn = sqlite3.connect(":memory:")
+    conn.executescript((SI / "db" / "schema.sql").read_text(encoding="utf-8"))
+    for bank in ("ING", "KBC"):
+        conn.execute(
+            "INSERT INTO brand_share_of_search VALUES (?, '2026-01-04', 'marque_generique', 0, 1.0, 0.0, 1.0)",
+            (bank,),
+        )
+
+    assert analysis.aggregate_share(conn).empty
+    assert export.aggregate_share(conn) == []

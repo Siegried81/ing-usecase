@@ -124,11 +124,15 @@ def store(conn, df):
 def aggregate_share(conn):
     """One row per bank: its share of total search volume over the whole
     window (sum of values, not a mean of weekly shares, so weeks with
-    near-zero total volume do not get over-weighted).
+    near-zero total volume do not get over-weighted). Returns an empty
+    Series when the window holds no volume at all, instead of a NaN share
+    per bank from a 0/0 division.
     """
     df = pd.read_sql_query("SELECT bank, rescaled_value FROM brand_share_of_search", conn)
     totals = df.groupby("bank")["rescaled_value"].sum()
     grand_total = totals.sum()
+    if not grand_total:
+        return totals.iloc[0:0]
     return (totals / grand_total).sort_values(ascending=False)
 
 

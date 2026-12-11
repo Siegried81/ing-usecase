@@ -481,11 +481,13 @@ def test_download_assets_builds_a_white_logo_from_ings_own_svg(monkeypatch, tmp_
 
     class _Response:
         content = svg.encode()
+        status_code = 200
 
         def raise_for_status(self):
             return None
 
-    monkeypatch.setattr("comparator.site_generator.requests.get", lambda *a, **k: _Response())
+    monkeypatch.setattr("comparator.site_generator.assert_can_fetch", lambda url: None)
+    monkeypatch.setattr("comparator.collection.compliance.requests.get", lambda *a, **k: _Response())
     warnings = _download_assets(tmp_path)
     assert warnings == []
     assert (tmp_path / "logo-full.svg").read_text() == svg
@@ -494,6 +496,25 @@ def test_download_assets_builds_a_white_logo_from_ings_own_svg(monkeypatch, tmp_
     assert 'fill="#006"' not in white
     # The orange lion must survive the recolor.
     assert 'fill="#f60"' in white
+
+
+def test_download_assets_skips_what_robots_txt_disallows(monkeypatch, tmp_path):
+    """A disallowed asset is never requested: it becomes a warning instead."""
+    from comparator.collection.compliance import ScrapingNotAllowed
+
+    def deny(url):
+        raise ScrapingNotAllowed(url)
+
+    def no_fetch(*args, **kwargs):
+        raise AssertionError("fetched an asset robots.txt disallows")
+
+    monkeypatch.setattr("comparator.site_generator.assert_can_fetch", deny)
+    monkeypatch.setattr("comparator.collection.compliance.requests.get", no_fetch)
+    (tmp_path / "logo-white.svg").write_text("<svg>stale</svg>")
+    warnings = _download_assets(tmp_path)
+    assert warnings and all(w.startswith("could not fetch") for w in warnings)
+    # No full logo this run, so no white logo from an earlier one either.
+    assert not list(tmp_path.glob("*.svg"))
 
 
 def test_fallback_page_is_complete_and_honest():

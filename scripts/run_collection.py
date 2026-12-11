@@ -3,10 +3,19 @@
 
 Fixed sequential chain per page - compliance check ->
 scrape -> visual features -> LLM-assisted features -> assemble -> validate ->
-append. One bank failing (blocked by robots.txt, network error, bad LLM
+write. One bank failing (blocked by robots.txt, network error, bad LLM
 response) is logged and skipped, never stops the rest of the run - same
 reasoning as the plan's "chain, not agent" section: predictable steps,
 partial failure shouldn't cost the whole batch the night before a deadline.
+
+The new rows are merged into --out on url: a page collected in this run
+replaces its earlier row, and a page that failed (or was not in this run's
+targets) keeps the row an earlier run wrote. A url already in --out keeps
+its page_id, so reordering the targets file never moves an id, a snapshot
+file or a human score onto another page. --out is read before any page
+is scraped, so an unreadable file stops the run before the work, not after.
+The file is written to a temporary path and then renamed, so a crash
+mid-write never leaves a truncated dataset.
 
 Usage:
     python3 scripts/run_collection.py --config scripts/collection_targets.yaml
@@ -68,11 +77,44 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 
+def page_id_for(target: dict, page_index: int) -> str:
+    """The dictionary's page_id format: {bank}_{product_family}_{language}_{nn}."""
+    return f"{target['bank']}_{target['product_family']}_{target['language']}_{page_index:02d}"
+
+
+def page_indexes(targets: list[dict], old) -> list[int]:
+    """The nn of each target: the one --out already gives its url, else the bank's next free one.
+
+    nn also names the snapshot files and is how the rubric sheet finds a page,
+    so it must follow the url. Counting in target order instead let a reorder
+    write one page's snapshot over another's and move human scores with it. A
+    number is never reused, even when its page has left the targets, and a
+    url listed twice gets a second number rather than sharing the first.
+    """
+    known: dict[str, int] = {}
+    top: dict[str, int] = {}
+    if old is not None:
+        for url, bank, page_id in zip(old["url"], old["bank"], old["page_id"]):
+            tail = str(page_id).rsplit("_", 1)[-1]
+            if tail.isdigit():
+                known[url] = int(tail)
+                top[bank] = max(top.get(bank, 0), int(tail))
+    indexes, used = [], set()
+    for target in targets:
+        nn = known.get(target["url"])
+        if (nn is None or page_id_for(target, nn) in used
+                or not old["page_id"].eq(page_id_for(target, nn)).any()):
+            top[target["bank"]] = nn = top.get(target["bank"], 0) + 1
+        used.add(page_id_for(target, nn))
+        indexes.append(nn)
+    return indexes
+
+
 def collect_one(
     target: dict, page_index: int, *, method: str = "auto", raw_dir: Path = Path("data/raw")
 ) -> dict | None:
     bank, product_family, language = target["bank"], target["product_family"], target["language"]
-    page_id = f"{bank}_{product_family}_{language}_{page_index:02d}"
+    page_id = page_id_for(target, page_index)
 
     # The snapshot IS the reproducibility guarantee (DR-03, DR-06) -
     # feature extraction has to be re-runnable without re-fetching anyone's site.
@@ -166,6 +208,47 @@ def collect_one(
     return row
 
 
+def read_existing(out: Path, fd):
+    """The rows already in --out, or None when there is no such file.
+
+    Called before scraping: an empty, truncated or url-less file read only at
+    the end cost the whole batch. Here it stops the run first, untouched.
+    """
+    from comparator.schema import read_dataset
+
+    if not out.is_file():
+        return None
+    try:
+        old, _ = read_dataset(out, fd, strict=False)
+    except Exception as exc:  # noqa: BLE001 - any unreadable file must stop the run
+        logger.error("cannot read %s (%s): move it aside or fix it, nothing was scraped", out, exc)
+        sys.exit(1)
+    missing = {"page_id", "bank", "url"} - set(old.columns)
+    if missing:
+        logger.error("%s has no %s column: move it aside or fix it, nothing was scraped",
+                     out, ", ".join(sorted(missing)))
+        sys.exit(1)
+    return old
+
+
+def merge_with_existing(df, old):
+    """Earlier rows whose url was not collected again, then this run's rows.
+
+    Keyed on url. page_indexes() already gave a recollected url its old
+    page_id, so a replaced row and its replacement share an id and no kept row
+    can share one with this run.
+    """
+    import pandas as pd
+
+    if old is None:
+        return df
+    kept = old[~old["url"].isin(df["url"])]
+    if len(kept):
+        logger.warning("%d row(s) kept from earlier runs, with their own captured_at: %s",
+                       len(kept), ", ".join(kept["page_id"]))
+    return pd.concat([kept, df], ignore_index=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -182,13 +265,14 @@ def main() -> None:
     targets = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["pages"]
     fd = load_dictionary()
 
+    out = Path(args.out)
+    old = read_existing(out, fd)
+
     rows = []
-    counters: dict[str, int] = {}
-    for target in targets:
-        counters[target["bank"]] = counters.get(target["bank"], 0) + 1
+    for target, page_index in zip(targets, page_indexes(targets, old)):
         # a target may override the run-wide method: some hosts refuse headless
         # clients but serve a real browser (see the headful comment in scraper.py)
-        row = collect_one(target, counters[target["bank"]],
+        row = collect_one(target, page_index,
                           method=target.get("method", args.method), raw_dir=args.raw_dir)
         if row:
             rows.append(row)
@@ -199,7 +283,7 @@ def main() -> None:
 
     import pandas as pd
 
-    df = pd.DataFrame(rows)
+    df = merge_with_existing(pd.DataFrame(rows), old)
     # Validate WITHOUT raising here - a static_fetch run is expected to be
     # missing the headless-render-only fields (page_height_px,
     # total_image_area_ratio, ...), so a strict core-tier validation fails by
@@ -207,8 +291,9 @@ def main() -> None:
     # what is still missing rather than a stack trace.
     report = validate(df, fd, tier="core")
     print(report.render())
-    path = write_dataset(df, args.out, fd)
-    logger.info("wrote %d row(s) -> %s", len(df), path)
+    tmp = write_dataset(df, out.with_name(out.name + ".tmp"), fd)
+    path = tmp.replace(out)
+    logger.info("wrote %d row(s) (%d from this run) -> %s", len(df), len(rows), path)
     if not report.ok:
         logger.warning(
             "dataset does NOT pass strict core validation yet - expected until headless "

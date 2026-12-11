@@ -151,12 +151,13 @@ def capture_window_excluded_features(fd: FeatureDictionary, df: pd.DataFrame) ->
 
     Mirrors language_excluded_features(): empty when every usable page was
     captured on the same date, so a single-window run is unaffected.
+    Dates are taken in UTC: mixed offsets otherwise give an object column.
     """
     if "captured_at" not in df.columns:
         return []
     captured = df["captured_at"]
     if not pd.api.types.is_datetime64_any_dtype(captured):
-        captured = pd.to_datetime(captured, format="ISO8601", errors="coerce")
+        captured = pd.to_datetime(captured, format="ISO8601", errors="coerce", utc=True)
     if captured.dropna().dt.date.nunique() <= 1:
         return []
     return sorted(

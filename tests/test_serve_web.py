@@ -39,6 +39,14 @@ def test_a_download_name_cannot_leave_outputs():
     assert err.value.status_code == 400
 
 
+@pytest.mark.parametrize("handler", ["get_download", "get_capture"])
+@pytest.mark.parametrize("name", ["..", ".", ""])
+def test_a_dot_name_is_rejected(handler, name):
+    with pytest.raises(HTTPException) as err:
+        getattr(serve_web, handler)(name)
+    assert err.value.status_code == 400
+
+
 def test_the_ui_mount_never_shadows_the_api():
     """A StaticFiles mount at the root matches everything under it, and
     Starlette matches routes in registration order. Declared before the API it

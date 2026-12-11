@@ -95,11 +95,16 @@ _BELGIAN_DOMAIN_ALLOWLIST = frozenset(BELGIAN_NEWS_DOMAINS.split(","))
 
 def _is_belgian_source(url: str | None) -> bool:
     """A .be domain, or a known Belgian outlet that isn't (lavenir.net, brusselstimes.com).
-    Never a language check - see module note above. Necessarily incomplete: a legitimate
+
+    Only http(s) URLs qualify, since the UI renders them as links. Never a
+    language check - see module note above. Necessarily incomplete: a legitimate
     Belgian outlet on an unlisted non-.be domain would still be dropped."""
     if not url:
         return False
-    host = urlparse(url).netloc.lower().removeprefix("www.")
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):  # the UI renders these as hrefs: no javascript: URLs
+        return False
+    host = parsed.netloc.lower().removeprefix("www.")
     return host.endswith(".be") or host in _BELGIAN_DOMAIN_ALLOWLIST
 
 

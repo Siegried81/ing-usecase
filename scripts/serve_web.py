@@ -286,8 +286,8 @@ def get_downloads() -> dict:
 
 @app.get("/api/downloads/{name}")
 def get_download(name: str) -> FileResponse:
-    # basename only: a crafted name must not escape outputs/.
-    if name != Path(name).name:
+    # basename only: a crafted name must not escape outputs/. Path('..').name is '..', so it is rejected explicitly.
+    if name in ("", ".", "..") or name != Path(name).name:
         raise HTTPException(status_code=400, detail="Invalid file name.")
     path = OUTPUTS_DIR / name
     if not path.is_file():
@@ -298,7 +298,8 @@ def get_download(name: str) -> FileResponse:
 @app.get("/api/capture/{bank}")
 def get_capture(bank: str) -> FileResponse:
     """First screenshot for a bank, as the profiles page showed in Streamlit."""
-    if bank != Path(bank).name:
+    # '..' passes the basename check but would resolve to the parent folder.
+    if bank in ("", ".", "..") or bank != Path(bank).name:
         raise HTTPException(status_code=400, detail="Invalid bank.")
     folder = CAPTURES_DIR / bank
     if folder.is_dir():
