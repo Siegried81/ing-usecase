@@ -173,6 +173,41 @@ def test_mixed_language_note_matches_what_the_pipeline_actually_does(fd):
     assert "word_count" in text
 
 
+# run_collection keeps the last good row of a page that failed, so one partial
+# rerun mixes capture dates and silently drops within_capture_window features
+# for every bank. The note must say which pages are older and what is dropped.
+def test_mixed_capture_dates_name_the_older_pages_and_the_dropped_features(fd):
+    from comparator.analysis import capture_window_excluded_features
+    from comparator.fixtures import build_fixture
+    from comparator.limitations import assess, render
+
+    data = build_fixture(fd)
+    data["captured_at"] = "2026-12-11T10:00:00+00:00"
+    old = data.index[0]
+    data.loc[old, "captured_at"] = "2026-09-21T10:00:00+00:00"
+
+    text = render(assess(data, fd))
+    excluded = capture_window_excluded_features(fd, data)
+    assert excluded
+    assert "2 capture dates" in text
+    assert str(data.loc[old, "page_id"]) in text
+    assert all(name in text for name in excluded)
+
+
+def test_an_unreadable_capture_date_does_not_break_the_mixed_dates_note(fd):
+    from comparator.fixtures import build_fixture
+    from comparator.limitations import assess, render
+
+    data = build_fixture(fd)
+    data["captured_at"] = "2026-12-11T10:00:00+00:00"
+    data.loc[data.index[0], "captured_at"] = "2026-09-21T10:00:00+00:00"
+    data.loc[data.index[1], "captured_at"] = "not a date"
+
+    text = render(assess(data, fd))
+    assert "2 capture dates" in text
+    assert "(2026-12-11)" in text
+
+
 # "the two groups do not overlap" was printed whatever the gap.
 def test_overlapping_groups_are_never_described_as_separated():
     import pandas as pd

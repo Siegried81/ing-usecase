@@ -340,3 +340,8 @@ def test_module_loads_the_env_file_itself_not_via_another_import():
         spec.loader.exec_module(fresh)
 
     assert loader.called, "reputation.py must call load_dotenv() at import, not rely on another module"
+
+
+def test_is_belgian_source_rejects_non_http_schemes():
+    assert reputation._is_belgian_source("javascript://lesoir.be/%0aalert(1)") is False
+    assert reputation._is_belgian_source("https://www.lesoir.be/a") is True

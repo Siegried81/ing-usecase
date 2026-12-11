@@ -146,6 +146,20 @@ def test_a_time_of_day_difference_is_not_a_different_capture_window(df, fd):
     assert capture_window_excluded_features(fd, same_day) == []
 
 
+def test_mixed_utc_offsets_are_read_as_utc_dates_not_a_crash(df, fd):
+    """A hand-written row with a non-UTC offset made pandas return an object
+    column, and .dt.date raised. Dates are compared in UTC."""
+    mixed = df.copy()
+    half = mixed.index[: len(mixed) // 2]
+    mixed.loc[half, "captured_at"] = "2026-09-21T10:00:00+00:00"
+    mixed.loc[mixed.index.difference(half), "captured_at"] = "2026-09-23T10:00:00+02:00"
+    assert "rate_value_pct" in capture_window_excluded_features(fd, mixed)
+
+    # 01:00 at +02:00 is still 21/09 in UTC: the same capture window.
+    mixed.loc[mixed.index.difference(half), "captured_at"] = "2026-09-22T01:00:00+02:00"
+    assert capture_window_excluded_features(fd, mixed) == []
+
+
 def test_accounting_reports_the_capture_window_exclusion(fd):
     from comparator.analysis import feature_accounting, render_accounting
     from comparator.fixtures import build_fixture

@@ -52,7 +52,7 @@ pages come from each bank's navigation and are quality-gated before collection.
 `other` was a mislabelled Belfius pension page and became `pension`.
 `run_collection.py` overwrites its output from the targets file: trimming
 `collection_targets.yaml` silently narrows the dataset. A comparison is only valid
-within one `product_family` (DR-04).
+within one `product_family` (DR-04). Changed on 2026-12-11, see below.
 
 ## 2026-09-21: Collection stays inside robots.txt
 
@@ -273,3 +273,38 @@ came out identical; `palette_hex` moved on 5 and `dominant_colour_hex` on 1, by
 a few units per channel (`#7d7c80` to `#7f8080`). Neither feeds a published
 number (one is free text, the other an unused list), and rows already collected
 keep their values: only a new capture sees the drift.
+
+## 2026-12-11: run_collection merges into its output on url
+
+`run_collection.py` used to overwrite `--out`, so a bank that failed in one run
+(a 503, a robots.txt refusal) vanished from `real_captures.csv` until the next
+good run. It now keeps every earlier row whose `url` was not collected again
+and replaces the rest, keyed on `url`, the field that names a page whatever
+order the targets file lists it in. The file is written to
+`<out>.tmp` and renamed, so a crash mid-write leaves the old file intact.
+
+The `{nn}` of `page_id` now follows the url instead of the order of the
+targets file. A url already in `--out` keeps its number, and a new url gets the
+next number its bank has never used. The format the dictionary declares is
+unchanged. Counting in target order meant a reorder handed one page's number to
+another: the newcomer wrote its snapshot over the old page's files, which a
+kept row still pointed to, and the rubric sheet, joined on `page_id`, moved
+human scores to the wrong page. The 16 current rows keep their ids. `--out` is
+read before anything is scraped: an empty, truncated or url-less file stops the
+run at once, untouched, instead of failing after the whole batch.
+
+What a row count means changes: the file holds the latest good capture of every
+page ever collected into it, not only the pages of the last run, and rows from
+different runs can carry different `captured_at` dates. Trimming
+`collection_targets.yaml` no longer drops a page; delete its row, or the file,
+to remove it.
+
+Mixed dates were already handled by the analysis: `capture_window_excluded_features`
+drops every within_capture_window feature for every bank once the pages span
+more than one date. Nothing on screen said so. The limitations page (both UIs)
+now names the older pages and the dropped features whenever that happens.
+
+The capture date that check counts is now the UTC date. A row with a non-UTC
+offset used to crash it (pandas returns an object column for mixed offsets),
+and a page captured at 01:00 at +02:00 counted as the next day. The collector
+writes UTC, so the 16 real rows, all from 2026-09-21, are unaffected.

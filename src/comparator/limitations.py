@@ -15,6 +15,7 @@ from __future__ import annotations
 import pandas as pd
 
 from comparator.analysis import (
+    capture_window_excluded_features,
     language_excluded_features,  # Accurate comparability note
 )
 from comparator.dictionary import FeatureDictionary, load_dictionary
@@ -120,6 +121,23 @@ def assess(
                 f"{len(excluded)} within_language feature(s) ({excluded}) are excluded from every "
                 "cross-bank comparison while that is true (comparability in the dictionary). "
                 "Band versions exist but are not compared in by default."
+            )
+
+    # run_collection keeps the last good row of a page that failed, so one
+    # partial rerun is enough to mix dates. The pipeline then drops every
+    # within_capture_window feature for every bank; this note makes that visible.
+    if "captured_at" in usable.columns:
+        dates = pd.to_datetime(usable["captured_at"], format="ISO8601", errors="coerce", utc=True).dt.normalize()
+        if dates.nunique() > 1:
+            latest = dates.max()
+            older = usable.loc[dates < latest, "page_id"].astype(str).tolist()
+            excluded = capture_window_excluded_features(fd, usable)
+            material.append(
+                f"Pages come from **{dates.nunique()} capture dates**. {len(older)} page(s) "
+                f"({older}) predate the latest capture ({latest.date()}), usually because a rerun failed "
+                f"for them and their earlier row was kept. {len(excluded)} within_capture_window "
+                f"feature(s) ({excluded}) are excluded from every cross-bank comparison while that "
+                "is true. Recollect those pages to bring them back."
             )
 
     # --- human scores --------------------------------------------------------

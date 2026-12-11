@@ -36,6 +36,12 @@ from pathlib import Path
 import requests
 from pydantic import BaseModel, Field, ValidationError
 
+from comparator.collection.compliance import (
+    USER_AGENT,
+    ScrapingNotAllowed,
+    assert_can_fetch,
+    get_checked,
+)
 from comparator.collection.llm_extractor import LLMExtractionError, _call_llm
 from comparator.recommendations import RecommendationSet
 
@@ -886,6 +892,8 @@ def _download_assets(dest: Path) -> list[str]:
     A generated site that hot-links ing.be would break the moment they move an
     asset, and would quietly call out to a third party every time someone opens
     a demo. Copied locally instead; a failure to fetch one image is not fatal.
+    Every asset goes through the robots.txt gate like any other fetch, so an
+    asset ING disallows is skipped with a warning, never downloaded.
     """
     dest.mkdir(parents=True, exist_ok=True)
     warnings: list[str] = []
@@ -894,10 +902,10 @@ def _download_assets(dest: Path) -> list[str]:
         if target.is_file() and target.stat().st_size > 0:
             continue
         try:
-            response = requests.get(url, timeout=30)
+            response = get_checked(url, gate=assert_can_fetch, headers={"User-Agent": USER_AGENT}, timeout=30)
             response.raise_for_status()
             target.write_bytes(response.content)
-        except requests.RequestException as exc:
+        except (requests.RequestException, ScrapingNotAllowed) as exc:
             warnings.append(f"could not fetch {key}: {exc}")
 
     # White-on-dark logo: ING's own logo with only the blue wordmark recolored,
@@ -907,7 +915,9 @@ def _download_assets(dest: Path) -> list[str]:
     # never survive.
     full = dest / "logo-full.svg"
     white = dest / "logo-white.svg"
-    if full.is_file():
+    if not full.is_file():
+        white.unlink(missing_ok=True)
+    else:
         try:
             svg = full.read_text(encoding="utf-8")
             svg = svg.replace('fill="#006"', 'fill="#ffffff"').replace('fill="#000066"', 'fill="#ffffff"')

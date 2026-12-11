@@ -23,6 +23,7 @@ SEMANTIC_SCHOLAR_API_KEY only raises the rate limit, so this degrades to
 from __future__ import annotations
 
 import os
+from urllib.parse import urlparse
 
 import requests
 
@@ -48,7 +49,13 @@ def search_papers(query: str, *, limit: int = 5, api_key: str | None = None, tim
         papers = response.json().get("data", [])
     except requests.RequestException:
         return []
+    # The UI renders url as a link, so anything but http(s) (javascript:) is dropped.
     return [
-        {"title": p.get("title"), "abstract": p.get("abstract"), "url": p.get("url"), "year": p.get("year")}
+        {
+            "title": p.get("title"),
+            "abstract": p.get("abstract"),
+            "url": p.get("url") if urlparse(p.get("url") or "").scheme in ("http", "https") else None,
+            "year": p.get("year"),
+        }
         for p in papers
     ]

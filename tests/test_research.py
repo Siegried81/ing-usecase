@@ -45,3 +45,13 @@ def test_search_papers_works_without_an_api_key(monkeypatch):
         assert research.search_papers("anything") == []
     assert "headers" in mock_get.call_args.kwargs
     assert mock_get.call_args.kwargs["headers"] == {}
+
+
+def test_search_papers_drops_non_http_urls():
+    payload = {"data": [
+        {"title": "a", "abstract": "x", "url": "javascript:alert(1)", "year": 2020},
+        {"title": "b", "abstract": "y", "url": "https://www.semanticscholar.org/paper/1", "year": 2021},
+    ]}
+    with patch.object(research.requests, "get", return_value=_FakeResponse(payload)):
+        papers = research.search_papers("q")
+    assert [p["url"] for p in papers] == [None, "https://www.semanticscholar.org/paper/1"]
