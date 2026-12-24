@@ -54,7 +54,10 @@ def _refuse_private_host(url: str) -> None:
     # Read the host as requests does: urlparse sees example.com in
     # http://127.0.0.1\@example.com, while requests connects to 127.0.0.1.
     try:
-        host = parse_url(requests.Request("GET", url).prepare().url).host.strip("[]")
+        host = parse_url(requests.Request("GET", url).prepare().url).host
+        if not host:
+            raise ValueError("no host")
+        host = host.strip("[]")
         addresses = socket.getaddrinfo(host, None)
     except (OSError, ValueError) as exc:  # no such name, or not a URL requests can read
         raise ScrapingNotAllowed(f"{url}: could not resolve its host: {exc}") from exc
@@ -94,10 +97,9 @@ def _fetch_robots(robots_url: str) -> RobotFileParser:
     parser = RobotFileParser()
     parser.set_url(robots_url)
 
-    # robots.txt has no robots.txt of its own to ask, hence the empty gate;
-    # get_checked still refuses a private host.
+    # robots.txt has no robots.txt of its own to ask, only its address is checked.
     response = get_checked(
-        robots_url, gate=lambda _url: None, headers={"User-Agent": USER_AGENT}, timeout=ROBOTS_TIMEOUT_S
+        robots_url, gate=_refuse_private_host, headers={"User-Agent": USER_AGENT}, timeout=ROBOTS_TIMEOUT_S
     )
     if response.status_code in (401, 403):
         parser.disallow_all = True
@@ -132,6 +134,8 @@ def clear_cache() -> None:
 
 
 def assert_can_fetch(url: str) -> None:
+    # Not left to check_robots: once robots.txt is cached it no longer looks at the address.
+    _refuse_private_host(url)
     result = check_robots(url)
     if not result.allowed:
         raise ScrapingNotAllowed(f"{url}: {result.reason}")
@@ -144,13 +148,12 @@ def get_checked(url: str, *, gate: Callable[[str], None] | None = None, **kwargs
     alone never sees the page it ends on: a site whose robots.txt allows the
     entry URL could bounce us to a host or path that disallows it. Redirects are
     followed here by hand, the gate runs before each hop, and a disallowed hop
-    raises ScrapingNotAllowed before anything is requested from it. A private host
-    is refused at every hop too, whatever the gate and the robots cache say. `gate` lets a
-    caller pass its own module-level assert_can_fetch (tests patch that name).
+    raises ScrapingNotAllowed before anything is requested from it. `gate` lets a
+    caller pass its own module-level assert_can_fetch (tests patch that name); any other
+    gate must refuse private hosts itself.
     """
     gate = gate or assert_can_fetch
     for _ in range(MAX_REDIRECTS + 1):
-        _refuse_private_host(url)
         gate(url)
         response = requests.get(url, allow_redirects=False, **kwargs)
         status = response.status_code
