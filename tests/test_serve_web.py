@@ -185,8 +185,11 @@ def _headers_for(path: str) -> dict[str, str]:
     """Response headers of one GET through the real app, so an unregistered middleware fails."""
     sent = []
 
+    messages = [{"type": "http.request", "body": b"", "more_body": False}]
+
     async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+        # A streamed file asks again after the request: the client is then gone.
+        return messages.pop() if messages else {"type": "http.disconnect"}
 
     async def send(message):
         sent.append(message)

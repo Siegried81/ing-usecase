@@ -21,6 +21,7 @@ half is drawn compactly and the new half large, so the shape of the picture says
 which part is new.
 """
 
+import json
 from pathlib import Path
 
 import matplotlib
@@ -48,10 +49,13 @@ UPSTREAM = [
     ("5", "Surfaces", "report.json\nbusiness web UI", GREEN),
 ]
 
+# Read from the run the deck shows, so the diagram cannot disagree with the cards.
+N_RECS = len(json.loads(Path("outputs/web_recommendations.json").read_text(encoding="utf-8"))["recommendations"])
+
 DOWNSTREAM = [
     ("6", "Recommendations", "list", [
         "one model call over report.json",
-        "11 ordered changes, high to low",
+        f"{N_RECS} ordered changes, high to low",
         "each names the features it argues from",
         "no figure the analysis did not produce",
     ], "outputs/web_recommendations.json"),
@@ -60,13 +64,13 @@ DOWNSTREAM = [
         "the team unticks what it will not build",
         "reputation items marked as context",
         "nothing proceeds unchosen",
-    ], "11 of 11 selected"),
+    ], f"{N_RECS} of {N_RECS} selected"),
     ("8", "Generated site", "window", [
-        "ten ING-styled pages, fr-BE or nl-BE",
+        "ten ING-styled pages, in FR, NL or EN",
         "implements exactly the selected set",
         "every section can name its source",
         "rates and amounts stay placeholders",
-    ], "outputs/site/"),
+    ], "outputs/generated_site/"),
 ]
 
 
