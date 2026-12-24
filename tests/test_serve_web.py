@@ -5,6 +5,9 @@ so no extra test dependency is needed and no model is ever called.
 """
 from __future__ import annotations
 
+import asyncio
+import base64
+import hashlib
 import sys
 import threading
 from pathlib import Path
@@ -171,3 +174,47 @@ def test_a_failed_site_run_does_not_leak_its_detail(monkeypatch):
         assert "Users" not in serve_web._site_state["error"]
     finally:
         serve_web._site_state.update(status="idle", error=None)
+
+
+# ---------------------------------------------------------------------------
+# Security headers.
+# ---------------------------------------------------------------------------
+
+
+def _headers_for(path: str) -> dict[str, str]:
+    """Response headers of one GET through the real app, so an unregistered middleware fails."""
+    sent = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "GET",
+             "path": path, "raw_path": path.encode(), "root_path": "", "query_string": b"",
+             "headers": [], "scheme": "http", "server": ("localhost", 8000), "client": ("127.0.0.1", 1)}
+    asyncio.run(serve_web.app(scope, receive, send))
+    return {k.decode().lower(): v.decode() for k, v in sent[0]["headers"]}
+
+
+@pytest.mark.parametrize("path", ["/api/health", "/site/index.html"])
+def test_responses_refuse_unknown_inline_scripts(path):
+    headers = _headers_for(path)
+    assert headers["x-content-type-options"] == "nosniff"
+    policy = headers["content-security-policy"]
+    script_src = next(d for d in policy.split("; ") if d.startswith("script-src"))
+    assert "unsafe-inline" not in script_src
+
+
+def test_the_policy_allows_the_script_the_generated_site_really_carries():
+    from comparator.site_generator import _fallback_page, render_page
+
+    page = render_page(_fallback_page(serve_web.PAGES[0]), "fr", explain=True)
+    script = page.split("<script>")[1].split("</script>")[0]
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    assert f"'sha256-{digest}'" in serve_web.CSP
+
+
+def test_the_swagger_page_keeps_working():
+    assert "content-security-policy" not in _headers_for("/docs")

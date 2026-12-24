@@ -673,6 +673,113 @@ def test_fallback_is_recorded_not_silent(monkeypatch):
     assert model_id.startswith("groq/"), "the row must record the model that actually answered"
 
 
+def _provider_post(monkeypatch, statuses):
+    """Fake requests.post: answers with each status in turn, returns (urls, sleeps)."""
+    import requests as _requests
+
+    from comparator.collection import llm_extractor
+
+    urls, sleeps, remaining = [], [], iter(statuses)
+
+    def fake_post(url, **_kwargs):
+        urls.append(url)
+        response = _requests.Response()
+        response.status_code = next(remaining)
+        response.url = url
+        response._content = b'{"choices": [{"message": {"content": "ok"}}]}'
+        return response
+
+    monkeypatch.setattr(_requests, "post", fake_post)
+    monkeypatch.setattr(llm_extractor.time, "sleep", sleeps.append)
+    _clear_provider_keys(monkeypatch)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "fake-deepseek-key")
+    monkeypatch.setenv("GROQ_API_KEY", "fake-groq-key")
+    monkeypatch.setenv("GROQ_API_KEY_2", "fake-groq-key-2")
+    return urls, sleeps
+
+
+def test_a_rate_limited_pinned_model_is_retried_before_changing_judge(monkeypatch):
+    from comparator.collection.llm_extractor import _call_llm
+
+    urls, sleeps = _provider_post(monkeypatch, [429, 503, 200])
+    _text, model_id = _call_llm("t")
+    assert model_id.startswith("deepseek/")
+    assert len(urls) == 3
+    assert sleeps == [2, 8]
+
+
+def test_the_chain_moves_on_once_the_retries_are_spent_and_says_why(monkeypatch, caplog):
+    # Groq's rate limit is not waited out: its next key is the retry.
+    from comparator.collection.llm_extractor import _call_llm
+
+    _urls, sleeps = _provider_post(monkeypatch, [429, 429, 429, 429, 200])
+    _text, model_id = _call_llm("t")
+    assert model_id.startswith("groq/")
+    assert sleeps == [2, 8]
+    assert "deepseek: 429" in caplog.text
+
+
+@pytest.mark.parametrize("error, sleeps_expected", [
+    ("ConnectionError", [2, 8]), ("ReadTimeout", []), ("ConnectTimeout", []),
+])
+def test_a_dropped_connection_is_retried_but_a_timeout_is_not(monkeypatch, error, sleeps_expected):
+    import requests as _requests
+
+    from comparator.collection.llm_extractor import _call_llm
+
+    _urls, sleeps = _provider_post(monkeypatch, [200])
+    answer = _requests.post
+
+    def flaky(url, **kwargs):
+        if "deepseek" in url:
+            raise getattr(_requests, error)("down")
+        return answer(url, **kwargs)
+
+    monkeypatch.setattr(_requests, "post", flaky)
+    _text, model_id = _call_llm("t")
+    assert model_id.startswith("groq/")
+    assert sleeps == sleeps_expected
+
+
+def test_a_refused_key_is_not_retried(monkeypatch):
+    from comparator.collection.llm_extractor import _call_llm
+
+    urls, sleeps = _provider_post(monkeypatch, [401, 200])
+    _text, model_id = _call_llm("t")
+    assert model_id.startswith("groq/")
+    assert len(urls) == 2
+    assert sleeps == []
+
+
+@pytest.mark.parametrize("key", ["fake-secret\n", "fake-secret\nsecond-line", "fake-secret\u2019"])
+def test_a_malformed_key_never_reaches_the_log(monkeypatch, caplog, key):
+    # Same two refusals as a real send, without the network: requests checks the
+    # header, then http.client encodes it as Latin-1.
+    import requests as _requests
+
+    from comparator.collection import llm_extractor
+    from comparator.collection.llm_extractor import _call_llm
+
+    _clear_provider_keys(monkeypatch)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", key)
+
+    def ollama_down(*_args, **_kwargs):
+        raise _requests.ConnectionError("ollama down")
+
+    def send(url, headers, **_kwargs):
+        _requests.Request("POST", url, headers=headers).prepare()
+        headers["Authorization"].encode("latin-1")
+        raise AssertionError("the key should have been refused")
+
+    monkeypatch.setattr(_requests, "post", send)
+    monkeypatch.setattr(llm_extractor, "_call_ollama", ollama_down)
+    with pytest.raises(LLMExtractionError) as err:
+        _call_llm("t")
+    assert "deepseek: malformed API key" in caplog.text
+    assert "ollama: ollama down" in caplog.text
+    assert "fake-secret" not in caplog.text + str(err.value)
+
+
 # --- colour measured on the page, not the hero crop -------------
 def test_brand_share_counts_every_pixel_not_just_the_top_palette():
     """A brand accent is a few percent of a full page and never makes the top-5

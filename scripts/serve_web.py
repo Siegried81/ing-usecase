@@ -22,10 +22,15 @@ Design notes, because a demo server that lies is worse than no server:
     header; unset (local development), they stay open as before.
   * A failed model call is logged in full here and reported to the browser as
     a generic message: provider errors can carry URLs, key prefixes or paths.
+  * Every page except /docs and /redoc carries a Content-Security-Policy. The
+    generated site shares its origin with the UI, whose sessionStorage holds the API token, and the UI
+    links to URLs that come from news and paper APIs.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import hmac
 import json
 import logging
@@ -34,7 +39,7 @@ import threading
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -43,7 +48,7 @@ from pydantic import BaseModel, Field
 from comparator import research  # The Research tab's live search
 from comparator.collection.llm_extractor import LLMExtractionError
 from comparator.recommendations import RecommendationSet, build_recommendations, select
-from comparator.site_generator import PAGES, generate_site
+from comparator.site_generator import _EXPLAIN_SCRIPT, PAGES, generate_site
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REPORT_PATH = REPO_ROOT / "web" / "public" / "report.json"
@@ -63,6 +68,27 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# The hash allows the one inline script the generated site carries (its
+# explanation toggle), so no other inline script or javascript: link can run.
+_EXPLAIN_HASH = base64.b64encode(hashlib.sha256(_EXPLAIN_SCRIPT.encode()).digest()).decode()
+CSP = (f"default-src 'self'; script-src 'self' 'sha256-{_EXPLAIN_HASH}'; img-src 'self' data:; "
+       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Add the security headers.
+
+    FastAPI's own /docs and /redoc pages load Swagger from a CDN with an inline
+    script, so they go without the policy rather than widening it for the UI.
+    """
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if request.url.path not in ("/docs", "/redoc"):
+        response.headers["Content-Security-Policy"] = CSP
+    return response
+
 
 log = logging.getLogger("serve_web")
 
