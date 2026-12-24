@@ -133,6 +133,7 @@ def test_robots_is_fetched_once_per_domain():
 @pytest.mark.parametrize("url", [
     "http://127.0.0.1/x", "http://localhost:8001/x", "http://10.0.0.5/x", "http://192.168.1.10/x",
     "http://169.254.169.254/latest/meta-data/", "http://[::1]/x", "http://[::ffff:127.0.0.1]/x",
+    "about:internet", "file:///etc/hosts",  # no host to check
     "http://127.1/x", "http://169.254.169.254\\@example.com/x",  # urlparse reads example.com, requests does not
 ])
 def test_a_private_address_is_refused_before_any_request(url):
@@ -179,6 +180,8 @@ def test_a_private_address_is_refused_even_when_robots_is_cached(monkeypatch):
         monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))])
         with pytest.raises(ScrapingNotAllowed):
             get_checked("https://example.com/b")
+        with pytest.raises(ScrapingNotAllowed):
+            assert_can_fetch("https://example.com/b")  # all a render asks before it opens the page
     assert get.call_count == 1  # robots.txt only
 
 
