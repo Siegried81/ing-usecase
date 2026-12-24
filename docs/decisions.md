@@ -376,3 +376,17 @@ it was always computed on.
 Removed: `fix_rate_fields.py`, `fix_cta_count.py` and `rederive_urgency_markers.py`
 (covered by `rederive_scraper_fields.py`), `market_context.py`, the health
 dashboard's unused WebSocket.
+
+## 2026-12-24: The product-family limitation follows the comparison
+
+`limitations.md` said that any cross-bank claim was confounded by product, even when the
+run compared current-account pages only. The recommendation model repeated it. When a run
+is restricted to one family, the note now names that family and the ones left out. A
+pooled run keeps the old warning. No measure changes.
+
+The recommendations were run again on the corrected report: 10 (3 high, 4 medium, 3 low)
+instead of 12. Three come from news themes. Decks, scripts and the generated site
+screenshots follow that run. Three wordings were edited by hand afterwards: the first
+verb of R2's action; R7's title, which asked for a smaller opening block while its text
+asked for a larger image; and the summary, which called ING the highest on figures quoted
+when Argenta is (33 against 25.33).

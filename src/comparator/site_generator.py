@@ -625,8 +625,9 @@ def _rec_note(section: Section, language: str, rec_titles: dict[str, str]) -> st
     `.open`, which is also what starts the yellow flicker on the section.
     """
     chips = "".join(
-        f'<span class="rec-note-tag">{_esc(rid)}</span>'
+        f'<span class="rec-note-item"><span class="rec-note-tag">{_esc(rid)}</span>'
         + (f'<span class="rec-note-title">{_esc(rec_titles[rid])}</span>' if rid in rec_titles else "")
+        + "</span>"
         for rid in dict.fromkeys(section.source_recs)
     )
     rationale = (section.rationale or "").strip()
@@ -858,6 +859,7 @@ a{color:inherit;text-decoration:none}
 .rec-explain.open .rec-note{display:block}
 .rec-note-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .rec-note-k{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:#ff8a3d;font-weight:700}
+.rec-note-item{display:flex;align-items:baseline;gap:8px}
 .rec-note-tag{background:var(--orange);color:#0a0a0f;font-weight:700;font-size:11.5px;border-radius:999px;padding:2px 9px}
 .rec-note-title{color:#ffd9bd;font-size:13px}
 .rec-note-body{margin:8px 0 0;color:#fff;font-size:14.5px;max-width:78ch}

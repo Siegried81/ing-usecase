@@ -94,7 +94,17 @@ def assess(
     # --- comparability: like for like ----------------------------------------
     if "product_family" in usable.columns:
         families = sorted(usable["product_family"].dropna().unique())
-        if len(families) > 1:
+        compared = getattr(scope, "family", None)
+        if len(families) > 1 and compared:
+            # The comparison already holds the product constant: saying it is confounded
+            # by product would contradict the report, and the recommendation model repeats it.
+            others = [f for f in families if f != compared]
+            material.append(
+                f"The comparison covers **one product family**, `{compared}`. The dataset also holds "
+                f"pages from {len(others)} other(s) ({', '.join(others)}), which are not compared: "
+                "nothing here says how a bank presents those products."
+            )
+        elif len(families) > 1:
             material.append(
                 f"The usable pages span **{len(families)} different product families** ({families}). "
                 "DR-04 requires comparisons within one family: a mortgage page and a current-account "

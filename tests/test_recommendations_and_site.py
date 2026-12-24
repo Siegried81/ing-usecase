@@ -332,6 +332,17 @@ def _explained_content() -> PageContent:
     )
 
 
+def test_each_recommendation_number_stays_with_its_own_title():
+    # As separate items, a line wrap put R4 at the end of R1's title.
+    from comparator.site_generator import Section, _rec_note
+
+    note = _rec_note(Section(heading="h", body=["b"], source_recs=["R1", "R4"], rationale="why"),
+                     "en", {"R1": "Cut urgency", "R4": "Fewer techniques"})
+    for rid, title in (("R1", "Cut urgency"), ("R4", "Fewer techniques")):
+        assert (f'<span class="rec-note-item"><span class="rec-note-tag">{rid}</span>'
+                f'<span class="rec-note-title">{title}</span></span>') in note
+
+
 def test_explain_mode_marks_only_sections_that_implement_a_recommendation():
     html = render_page(_explained_content(), "fr", explain=True, rec_titles={"R1": "Show a rate"})
     # the box sits on the inner .wrap, not the full-bleed <section>

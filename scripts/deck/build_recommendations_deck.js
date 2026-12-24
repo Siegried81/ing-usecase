@@ -37,6 +37,9 @@ const FOOTER = "Banking Campaigns Comparator · ING DACI / Customer AI · Septem
 const recs = JSON.parse(
   fs.readFileSync(path.join(ROOT, "outputs", "web_recommendations.json"), "utf8")
 );
+const { scope } = JSON.parse(
+  fs.readFileSync(path.join(ROOT, "web", "public", "report.json"), "utf8")
+);
 const counts = recs.recommendations.reduce((a, r) => ((a[r.priority] = (a[r.priority] || 0) + 1), a), {});
 const byBasis = recs.recommendations.reduce((a, r) => ((a[r.basis] = (a[r.basis] || 0) + 1), a), {});
 const top = recs.recommendations.filter((r) => r.priority === "high");
@@ -107,17 +110,17 @@ function caption(slide, text, x, y, w) {
   const s = pres.addSlide();
   frame(s, "A recommendation system on top of the measurement");
 
-  // 2120x1072 -> 1.978
+  // 2250x1136 -> 1.981
   shot(s, "rec_controls.png", 6.72, 1.56, 6.00, 3.03);
-  caption(s, "The panel as the team sees it: one button, two opt-in contexts, and the run it produced.", 6.72, 4.70, 6.00);
+  caption(s, "The panel as the team sees it: one button, one opt-in context, and the run it produced.", 6.72, 4.70, 6.00);
 
   const rows = [
     { icon: "target", lead: "One model call over the finished analysis",
-      body: `Reads report.json only — the same numbers the charts are drawn from. This run turned 30 measured features across 14 banks into ${recs.recommendations.length} ordered changes.` },
+      body: `Reads report.json only — the same numbers the charts are drawn from. This run turned ${scope.n_features} measured features across ${scope.banks.length} banks into ${recs.recommendations.length} ordered changes.` },
     { icon: "list", lead: "Ordered by priority, not by confidence",
       body: `${counts.high} high, ${counts.medium} medium, ${counts.low} low. The order is the argument: what the measurement most supports acting on first.` },
-    { icon: "shield", lead: "Two contexts, both opt-in and both marked",
-      body: `Search interest for timing, and news themes for reputation (${byBasis.reputation} of the ${recs.recommendations.length} here). Context is never allowed to stand as evidence that a page performed.` },
+    { icon: "shield", lead: "One context, opt-in and marked",
+      body: `News themes, for reputation (${byBasis.reputation} of the ${recs.recommendations.length} here). Context is never allowed to stand as evidence that a page performed.` },
   ];
   rows.forEach((r, i) => iconRow(s, { ...r, x: 0.68, y: 1.78 + i * 1.42, w: 5.85 }));
 
@@ -140,9 +143,9 @@ function caption(slide, text, x, y, w) {
   const s = pres.addSlide();
   frame(s, "Every recommendation carries the evidence it was argued from", { tight: true });
 
-  // 2120x1384 -> 1.532
+  // 2646x1728 -> 1.531
   shot(s, "rec_cards.png", 0.72, 1.38, 6.90, 4.50);
-  caption(s, "Three of the eleven, as the team reviews them.", 0.72, 6.00, 6.90);
+  caption(s, `Three of the ${recs.recommendations.length}, as the team reviews them.`, 0.72, 6.00, 6.90);
 
   const guards = [
     { icon: "list", lead: "Finding and action, kept apart",
@@ -198,7 +201,7 @@ function caption(slide, text, x, y, w) {
   });
 
   s.addText(
-    "Design observations, not performance findings. The pages span several product families and languages, the judged features come from a single rater, and no click or conversion data exists — so every item is a hypothesis ING could test.",
+    "Design observations, not performance findings. The pages are current-account pages in three languages, the judged features come from a single rater, and no click or conversion data exists — so every item is a hypothesis ING could test.",
     { x: 0.68, y: 6.44, w: 11.9, h: 0.46, fontFace: FONT, fontSize: 10.5, color: MUTED,
       isTextBox: true, margin: 0, lineSpacing: 14 }
   );
@@ -212,19 +215,19 @@ function caption(slide, text, x, y, w) {
   const s = pres.addSlide();
   frame(s, "From a list of changes to a site you can actually look at", { tight: true });
 
-  // 5120x1800 -> 2.844
+  // 4120x1450 -> 2.841
   shot(s, "site_hero.png", 0.72, 1.40, 7.30, 2.57);
-  // 2500x1000 -> 2.500
+  // 2800x1120 -> 2.500
   shot(s, "site_explained.png", 0.72, 4.20, 5.60, 2.24);
   caption(s, "Generated, never published: rates and amounts stay as [TAUX] and [MONTANT] placeholders.", 0.72, 6.56, 7.30);
 
   const rows = [
     { icon: "check", lead: "The team chooses what gets built",
       body: "Every recommendation is a checkbox. Nothing reaches the generator that a person did not tick." },
-    { icon: "window", lead: "Ten ING-styled pages, in fr-BE or nl-BE",
+    { icon: "window", lead: "Ten ING-styled pages, in FR, NL or EN",
       body: "Home, savings, term account, current account, youth, investing, mortgage, opening, why ING, contact." },
     { icon: "list", lead: "Each section can name its own source",
-      body: "In explained mode, the orange blocks say which recommendation produced that section and why — so the site is auditable, not just persuasive." },
+      body: "In explained mode, each framed section says which recommendation produced it and why — so the site is auditable, not just persuasive." },
   ];
   rows.forEach((r, i) => iconRow(s, { ...r, x: 8.42, y: 1.56 + i * 1.46, w: 4.20 }));
 

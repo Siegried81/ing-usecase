@@ -175,6 +175,27 @@ def test_mixed_language_note_matches_what_the_pipeline_actually_does(fd):
     assert "word_count" in text
 
 
+# A comparison already restricted to one family holds the product constant. Calling
+# it "confounded by product" contradicts the report, and the recommendation model
+# repeated the sentence in the summary it wrote.
+def test_the_product_family_note_follows_the_comparison(fd):
+    from comparator.analysis import scope_to_family
+    from comparator.fixtures import build_fixture
+    from comparator.limitations import assess, render
+
+    data = build_fixture(fd)
+    data["product_family"] = "current_account_pack"
+    data.loc[data.index[::2], "product_family"] = "mortgage"
+    pooled = render(assess(data, fd))
+    assert "confounded by product" in pooled
+
+    _, scope = scope_to_family(data, "current_account_pack")
+    scoped = render(assess(data, fd, scope=scope))
+    assert "confounded by product" not in scoped
+    assert "**one product family**, `current_account_pack`" in scoped
+    assert "mortgage" in scoped
+
+
 # run_collection keeps the last good row of a page that failed, so one partial
 # rerun mixes capture dates and silently drops within_capture_window features
 # for every bank. The note must say which pages are older and what is dropped.
