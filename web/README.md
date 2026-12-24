@@ -77,10 +77,10 @@ above the site turns it off.
   and the shapes of `recommendations.py` and `site_generator.py`. Change one, change
   the other.
 
-## Tests and audit
+## Tests and browser check
 
 `tests/test_recommendations_and_site.py` monkeypatches the model entry points, so
 the suite stays offline. `scripts/browser_audit.py` is a manual harness: with both
-servers running it drives the UI with Playwright, generates sites and audits all
+servers running it drives the UI with Playwright, generates sites and checks all
 ten pages (single `h1`, CTA, nav, contrast, images, overflow at 1440 and 375 px,
 console errors). It makes real model calls; results go to `outputs/browser_audit/`.

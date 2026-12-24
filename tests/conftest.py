@@ -16,6 +16,7 @@ import pytest
 
 _real_connect = socket.socket.connect
 _real_connect_ex = socket.socket.connect_ex
+_real_getaddrinfo = socket.getaddrinfo
 
 
 def _is_loopback(address: object) -> bool:
@@ -45,5 +46,16 @@ def _no_network(monkeypatch):
             return _real_connect_ex(self, address, *args, **kwargs)
         raise NetworkUsedInTests(f"a test tried to connect to {address!r}; mock it instead.")
 
+    def resolve(host, port, *args, **kwargs):
+        """Names get a fixed public address, so no test asks a DNS server."""
+        try:
+            # inet_aton also knows the short forms (127.1), which are addresses, not names.
+            socket.inet_pton(socket.AF_INET6, host) if ":" in str(host) else socket.inet_aton(str(host))
+        except OSError:
+            if host not in (None, "", "localhost"):
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", port or 0))]
+        return _real_getaddrinfo(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
     monkeypatch.setattr(socket.socket, "connect", guard)
     monkeypatch.setattr(socket.socket, "connect_ex", guard_ex)

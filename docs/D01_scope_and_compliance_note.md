@@ -43,7 +43,7 @@ considered acceptable. Figures below come from `data/processed/campaigns_scored.
 
 `collection/compliance.py::assert_can_fetch()` reads robots.txt live before every
 fetch, the hero image included, and fails closed: if robots.txt cannot be read,
-the URL is not fetched. The user agent is
+the URL is not fetched. A host with a private or local address is refused too. The user agent is
 `BeCode-ING-CampaignComparator/0.2 (student POC, contact: team)`.
 
 Rules read per domain when the targets were chosen (September 2026):

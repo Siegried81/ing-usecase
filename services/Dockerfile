@@ -9,7 +9,7 @@ WORKDIR /app
 # months. fastapi and uvicorn match requirements.txt exactly - two files
 # disagreeing on a version is its own bug.
 RUN pip install --no-cache-dir \
-        fastapi==0.141.1 \
+        fastapi==0.163.2 \
         uvicorn==0.53.0 \
         aiohttp==3.14.3
 

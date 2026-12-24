@@ -116,7 +116,7 @@ def build_markdown(conn, trends_csv_filename, share_csv_filename, trends_row_cou
     topic_names = ", ".join(TERM_DISPLAY_LABELS.values())
 
     lines = []
-    lines.append("# Export notoriété de marque — Benchmark ING vs concurrents")
+    lines.append("# Export notoriété de marque : Benchmark ING vs concurrents")
     lines.append("")
     lines.append(
         "Document généré automatiquement à partir de `benchmark.db`, destiné à servir "

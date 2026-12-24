@@ -78,8 +78,9 @@ recomputes the `derived` features and never invents a missing input.
   fails closed). Called before the HTML fetch, before Playwright is imported,
   before the hero-image fetch and when importing a manual capture. Cross-origin
   sub-resources of a render are not robots-checked (blocking fonts and CDNs would
-  corrupt the measured geometry); `site_generator.py` fetches ING's own SVGs outside
-  the gate.
+  corrupt the measured geometry); `site_generator.py` fetches ING's own SVGs through
+  the gate too. A host with a private or local address is refused before every
+  request; for a render's sub-resources, Chromium's own local network checks do it.
 - `scraper.py`: word counts, readability per language, CTA counting (distinct
   calls to action, chrome excluded), rate detection (needs a rate keyword near the
   number), urgency markers (terms and dated deadlines), footnotes, shadow-DOM
