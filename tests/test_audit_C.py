@@ -108,12 +108,23 @@ def _frame_for(tmp_path, html):
     }])
 
 
-def test_rederive_urgency_ignores_noscript_text(tmp_path):
-    # Used to count terms inside <noscript>, which extract() drops: the same page
-    # scored differently depending on which path measured it.
-    rederive = _load("rederive_urgency_c", ROOT / "scripts" / "rederive_urgency_markers.py")
-    df = rederive.rederive(_frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY), tmp_path / "x.csv")
-    assert df.loc[0, "urgency_marker_count"] == 0
+def test_rederive_scraper_fields_measures_like_the_capture(tmp_path):
+    # <noscript> text is dropped by extract(), so it must not count here either.
+    rederive = _load("rederive_scraper_c", ROOT / "scripts" / "rederive_scraper_fields.py")
+    df = _frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY).astype(str)
+    for column in rederive.COLUMNS:
+        df[column] = "99"
+    out = rederive.rederive(df).loc[0]
+    assert out["urgency_marker_count"] == "0"
+    assert out["cta_count"] == "0"
+    assert (out["rate_shown"], out["rate_value_pct"]) == ("False", "")
+
+
+def test_rederive_scraper_fields_leaves_a_row_without_snapshot(tmp_path):
+    rederive = _load("rederive_scraper_c2", ROOT / "scripts" / "rederive_scraper_fields.py")
+    df = _frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY).astype(str)
+    df["snapshot_html_path"] = "does/not/exist.html"
+    assert rederive.rederive(df).loc[0, "urgency_marker_count"] == "99"
 
 
 def test_rederive_cross_sold_sends_the_capture_text_not_the_noscript_block(tmp_path, monkeypatch):
@@ -122,12 +133,28 @@ def test_rederive_cross_sold_sends_the_capture_text_not_the_noscript_block(tmp_p
 
     def fake_extract(*, page_text, image_count, has_animation, product_family):
         sent["text"] = page_text
-        return types.SimpleNamespace(cross_sold_products=[])
+        return types.SimpleNamespace(cross_sold_products=[]), "deepseek/m"
 
-    monkeypatch.setattr(rederive, "extract_model_assisted", fake_extract)
+    monkeypatch.setattr(rederive, "extract_model_assisted_with_provenance", fake_extract)
     rederive.rederive(_frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY), tmp_path / "x.csv")
     assert "offre limitée" not in sent["text"]
     assert "compte d'épargne" in sent["text"]
+
+
+@pytest.mark.parametrize(("answered_by", "expected"), [("deepseek/m", "insurance"), ("groq/m", "old")])
+def test_rederive_cross_sold_keeps_one_judge_per_row(tmp_path, monkeypatch, answered_by, expected):
+    rederive = _load("rederive_cross_sold_c2", ROOT / "scripts" / "rederive_cross_sold_products.py")
+    monkeypatch.setattr(rederive, "extract_model_assisted_with_provenance",
+                        lambda *a, **k: (types.SimpleNamespace(cross_sold_products=["insurance"]), answered_by))
+    df = _frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY)
+    df["cross_sold_products"], df["extraction_model"] = "old", "deepseek/m"
+    assert rederive.rederive(df, tmp_path / "x.csv").loc[0, "cross_sold_products"] == expected
+
+
+def test_unstable_fields_ignores_the_order_of_a_list():
+    stability = _load("stability_c", ROOT / "scripts" / "measure_label_stability.py")
+    runs = [{"a": ["x", "y"], "b": True, "c": "s"}, {"a": ["y", "x"], "b": False, "c": "s"}]
+    assert stability.unstable_fields(runs) == {"b"}
 
 
 # ---------------------------------------------------------------------------

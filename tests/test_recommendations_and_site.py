@@ -526,7 +526,7 @@ def test_fallback_page_is_complete_and_honest():
     assert page.recommendations_implemented == []
 
 
-def test_generate_site_writes_ten_pages_and_marks_fallbacks(monkeypatch, tmp_path):
+def test_generate_site_writes_ten_pages_and_marks_fallbacks(monkeypatch, tmp_path, caplog):
     def fake_assets(dest: Path):
         dest.mkdir(parents=True, exist_ok=True)
         return []
@@ -535,8 +535,8 @@ def test_generate_site_writes_ten_pages_and_marks_fallbacks(monkeypatch, tmp_pat
 
     def fake_generate_page(spec, recs, language, summary, *, explain=False, retries=2):
         if spec.slug == "contact":
-            raise LLMExtractionError("model down")
-        return _content(spec.slug, spec.image)
+            raise LLMExtractionError("groq: http://internal.example refused")
+        return _content(spec.slug, spec.image).model_copy(update={"written_by": "deepseek/m"})
 
     monkeypatch.setattr("comparator.site_generator.generate_page", fake_generate_page)
 
@@ -548,6 +548,12 @@ def test_generate_site_writes_ten_pages_and_marks_fallbacks(monkeypatch, tmp_pat
     assert (tmp_path / "index.html").is_file()
     assert (tmp_path / "manifest.json").is_file()
     assert [p["slug"] for p in manifest["pages"] if p["used_fallback"]] == ["contact"]
+    # The manifest names who wrote the pages, not who wrote the recommendations ("m").
+    assert manifest["model"] == "deepseek/m"
+    assert {p["slug"]: p["model"] for p in manifest["pages"]}["contact"] is None
+    # The reason goes to the log only: the browser reads the manifest.
+    assert "internal.example" in caplog.text
+    assert "internal.example" not in (tmp_path / "manifest.json").read_text(encoding="utf-8")
     assert manifest["language"] == "fr"
 
 

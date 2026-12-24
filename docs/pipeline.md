@@ -65,14 +65,21 @@ the model is not deterministic, so run it only to fix a gap. The deterministic
 scripts re-read `snapshot_html_path` from `data/raw/` and touch one detector's
 columns, with no LLM call and no fetch:
 
-- `fix_rate_fields.py`: `rate_shown`, `rate_value_pct`.
-- `fix_cta_count.py`: `cta_count`, `cta_above_fold` (the feature is withdrawn from
-  comparison but still stored).
-- `rederive_urgency_markers.py`, `rederive_cross_sold_products.py`,
-  `fix_background_luminance.py`.
+- `rederive_scraper_fields.py`: every column `scraper.py` measures from the text,
+  including rate, urgency, quoted figures and calls to action.
+- `fix_background_luminance.py`: `background_luminance`, from the screenshot.
 
-They need the captures in `data/raw/`, which are not versioned: re-run collection
-first on a fresh clone.
+`rederive_cross_sold_products.py` rewrites `cross_sold_products` only, with a model
+call, and skips a row when the answer comes from another model than the row's own.
+`measure_label_stability.py` changes no dataset: it sends each page several times and
+counts the labels that change.
+
+They need the captures in `data/raw/`, which are not versioned. Those of the current
+dataset are still in git history:
+
+```bash
+git archive 88ff544^ data/raw | tar -x
+```
 
 ## Hosts that will not serve the pipeline
 

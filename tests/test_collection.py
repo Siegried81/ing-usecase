@@ -9,6 +9,7 @@ elsewhere in this suite.
 from __future__ import annotations
 
 import io
+import operator
 import sys
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -720,7 +721,7 @@ def test_the_chain_moves_on_once_the_retries_are_spent_and_says_why(monkeypatch,
 
 
 @pytest.mark.parametrize("error, sleeps_expected", [
-    ("ConnectionError", [2, 8]), ("ReadTimeout", []), ("ConnectTimeout", []),
+    ("ConnectionError", [2, 8]), ("exceptions.ChunkedEncodingError", [2, 8]), ("ReadTimeout", []), ("ConnectTimeout", []),
 ])
 def test_a_dropped_connection_is_retried_but_a_timeout_is_not(monkeypatch, error, sleeps_expected):
     import requests as _requests
@@ -732,13 +733,34 @@ def test_a_dropped_connection_is_retried_but_a_timeout_is_not(monkeypatch, error
 
     def flaky(url, **kwargs):
         if "deepseek" in url:
-            raise getattr(_requests, error)("down")
+            raise operator.attrgetter(error)(_requests)("down")
         return answer(url, **kwargs)
 
     monkeypatch.setattr(_requests, "post", flaky)
     _text, model_id = _call_llm("t")
     assert model_id.startswith("groq/")
     assert sleeps == sleeps_expected
+
+
+@pytest.mark.parametrize("timeout, attempts", [(30, 3), (180, 1)])
+def test_a_stalled_answer_is_retried_only_on_a_short_timeout(monkeypatch, timeout, attempts):
+    """Three waits of 180 s would leave the recommendations screen frozen."""
+    import requests
+
+    from comparator.collection import llm_extractor
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
+    monkeypatch.setattr(llm_extractor.time, "sleep", lambda s: None)
+    calls = []
+
+    def post(url, **kwargs):
+        calls.append(url)
+        raise requests.ConnectionError("Read timed out.")
+
+    monkeypatch.setattr(llm_extractor.requests, "post", post)
+    with pytest.raises(llm_extractor.LLMExtractionError):
+        llm_extractor._call_llm("t", timeout=timeout)
+    assert sum("deepseek" in url for url in calls) == attempts
 
 
 def test_a_refused_key_is_not_retried(monkeypatch):

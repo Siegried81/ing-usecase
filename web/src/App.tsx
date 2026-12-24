@@ -264,7 +264,7 @@ export default function App() {
 
         <Section
           title="Who each bank speaks to"
-          lede="Personas named in each bank's own page copy and imagery, as a share of that bank's pages. Model-judged, not yet checked against a human."
+          lede="Personas named in each bank's own page copy, as a share of that bank's pages. Model-judged, not yet checked against a human."
         >
           <Personas banks={report.banks} />
         </Section>

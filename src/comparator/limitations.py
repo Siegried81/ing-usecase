@@ -192,25 +192,48 @@ def assess(
         "as how hard a page cross-sells."
     )
 
-    # Five features are withdrawn in analysis.CAPTURE_INVALID_FEATURES. They are
+    # Eight features are withdrawn in analysis.CAPTURE_INVALID_FEATURES. They are
     # named here because a reader of this file alone would otherwise see a
     # complete-looking dataset and assume every column in it was compared.
     standing.append(
-        "**Five features are measured but never compared.** `cta_count` and "
+        "**Eight features are measured but never compared.** `cta_count` and "
         "`cta_contrast_ratio` are withdrawn because no counting rule reproduced a "
         "human count of calls to action across fourteen banks: navigation, several "
         "links pointing at one target, and clickable product cards are marked up "
         "differently by every bank, so the number reports the markup convention. "
         "`has_animation` and `animated_asset_count` are withdrawn because the rule "
         "asks whether the stylesheet declares an animation, not whether the page "
-        "moves: across the compared pages exactly one carries real motion. The "
+        "moves: across the compared pages exactly one carries real motion. "
         "`has_comparison_table` is withdrawn because it tests for an HTML `<table>` "
         "element: traditional banks mark their tariff grids up as tables, while N26 "
         "and Revolut build the same plan comparison in CSS, so the 0.57-against-0.00 "
-        "split it produced is a difference in authoring style, not in strategy. The "
+        "split it produced is a difference in authoring style, not in strategy. "
+        "`people_present`, `dominant_image_type` and `imagery_register` are withdrawn "
+        "because the labelling model reads the page's text and an image count, never "
+        "an image: its answer is a guess from the copy. The "
         "columns stay in the dataset; they are excluded from every comparison and "
         "no finding rests on them."
     )
+
+    # Measured with scripts/measure_label_stability.py on the stored pages; the dataset
+    # cannot show it, because each page is labelled once. Said only of the pages it
+    # was measured on: not of a fixture, another product family or a later capture.
+    family = scope.family if scope is not None else None
+    measured = usable[usable.get("data_source", pd.Series(index=usable.index, dtype="object")).eq("real")
+                      & usable["product_family"].eq("current_account_pack")
+                      & usable["captured_at"].astype(str).str.startswith("2026-09")]
+    if family in (None, "current_account_pack") and not measured.empty:
+        standing.append(
+            "**The labelling model changes its mind.** The 18 current-account pages of the "
+            "September 2026 capture were each sent three times to `deepseek-flash` on 2026-12-24. Among the features in the distance, "
+            "the answer changed on 5 pages for `hidden_conditions_behind_free_claim`, on 4 for "
+            "`fast_digital_onboarding_claim` and `first_time_investor_targeting`, on 2 for "
+            "`youth_student_targeting`, and on 1 for `is_bundled_offer` and "
+            "`institutional_trust_signal_present`. Outside the distance, `target_personas` changed on 7 and "
+            "`cross_sold_products` on 9. Each stored label is one draw, so a gap between two "
+            "banks that rests on one page and one of these fields can be the model rather than "
+            "the bank."
+        )
 
     # No dataset field records this: capture_quality is "ok" for all three, and
     # every affected value is in range, so schema.validate cannot catch it. It is

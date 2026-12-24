@@ -239,10 +239,6 @@ section { margin: 40px 0; }
 .rec-trends span { display: grid; gap: 3px; }
 .rec-trends small { font-size: 12.5px; font-weight: 400; color: var(--ink-3); line-height: 1.45; max-width: 74ch; }
 .rec-trends.disabled { cursor: not-allowed; color: var(--ink-3); }
-.rec-basis-trends {
-  font-size: 11px; letter-spacing: .05em; text-transform: uppercase; font-weight: 700;
-  border-radius: 999px; padding: 2px 9px; background: #eaf2fd; color: #1c5cab;
-}
 .rec-list { display: grid; gap: 12px; }
 .rec-group { margin-top: 20px; }
 .rec-group-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -332,10 +328,6 @@ section { margin: 40px 0; }
 .legend-item small { color: var(--ink-3); font-size: 12px; }
 .legend-swatch { width: 11px; height: 11px; border-radius: 3px; flex: none; }
 .sub-h { font-size: 15px; margin: 0 0 10px; letter-spacing: -.01em; }
-.campaign-row { cursor: pointer; }
-.campaign-row:hover td { background: var(--surface-2); }
-.campaign-row.selected td { background: #eef3fb; }
-.score-cell { font-variant-numeric: tabular-nums; font-weight: 650; color: var(--ink); }
 
 /* ---------- operator views (steve 21/09) ----------
    Home, Bank profiles, Data, Rubric, Collection, Research. The same tokens as
@@ -408,7 +400,6 @@ section { margin: 40px 0; }
 .rater summary { display: flex; gap: 12px; align-items: baseline; cursor: pointer; }
 .guide { margin-bottom: 10px; }
 .guide-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.claims tr.weak-row td { background: var(--warn-bg); }
 
 .command-list { margin: 0; padding-left: 18px; }
 .command-list li { margin-bottom: 6px; }

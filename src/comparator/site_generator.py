@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import html as html_lib
 import json
+import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ from comparator.collection.compliance import (
 )
 from comparator.collection.llm_extractor import LLMExtractionError, _call_llm
 from comparator.recommendations import RecommendationSet
+
+logger = logging.getLogger(__name__)
 
 # -----------------------------------------------------------------------------
 # The fixed skeleton
@@ -292,6 +295,8 @@ class PageContent(BaseModel):
     faq: list[Faq] = Field(default_factory=list)
     disclaimer: str
     recommendations_implemented: list[str] = Field(default_factory=list)
+    # "provider/model" that wrote the page, set by generate_page(); None for a fallback page.
+    written_by: str | None = None
 
 
 PAGE_SYSTEM_PROMPT = """You write website copy for ING Belgium in its own plain, confident
@@ -543,11 +548,12 @@ def generate_page(spec: PageSpec, recs: RecommendationSet, language: str, site_s
     system_prompt = _page_system_prompt(explain)
     last_error: Exception | None = None
     for attempt in range(retries + 1):
-        raw, _model = _call_llm(prompt, system_prompt=system_prompt, timeout=180)
+        raw, model_id = _call_llm(prompt, system_prompt=system_prompt, timeout=180)
         cleaned = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         try:
             data = json.loads(cleaned)
             data["slug"] = spec.slug
+            data["written_by"] = model_id
             data.setdefault("hero", {})
             if isinstance(data["hero"], dict):
                 data["hero"].setdefault("image", spec.image)
@@ -973,6 +979,9 @@ def generate_site(
             slug, content, error = future.result()
             contents[slug] = content
             if error:
+                # Logged, not put in the manifest: the browser reads that, and a
+                # provider error can carry URLs or paths.
+                logger.warning("page %s uses the fallback copy: %s", slug, error)
                 failures.append(slug)
             done += 1
             if on_progress:
@@ -989,7 +998,9 @@ def generate_site(
         "language": language,
         "locale": LANGUAGES[language][0],
         "generated_at": report.get("generated_at"),
-        "model": recommendations.model,
+        # The models that wrote the pages, which can differ from the one that
+        # wrote the recommendations when the chain falls back.
+        "model": ", ".join(sorted({c.written_by for c in contents.values() if c.written_by})) or "fallback copy",
         "explained": explain,
         "pages": [
             {
@@ -998,6 +1009,7 @@ def generate_site(
                 "title": contents[spec.slug].page_title,
                 "file": "index.html" if spec.slug == "index" else f"{spec.slug}.html",
                 "used_fallback": spec.slug in failures,
+                "model": contents[spec.slug].written_by,
                 "recommendations_implemented": contents[spec.slug].recommendations_implemented,
             }
             for spec in PAGES

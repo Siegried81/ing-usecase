@@ -18,7 +18,7 @@ re-rolling those to fix an unrelated feature would trade a known problem for an
 unknown one. `reextract_model_fields.py` is the script that rewrites them all,
 and it is not this one.
 
-WHY THIS NEEDS NO COMPLIANCE CHECK: same reasoning as rederive_urgency_markers.py
+WHY THIS NEEDS NO COMPLIANCE CHECK: same reasoning as rederive_scraper_fields.py
 and fix_background_luminance.py - it re-reads a snapshot_html_path already on
 disk, makes no fetch, so assert_can_fetch() does not apply.
 
@@ -34,7 +34,7 @@ from pathlib import Path
 import _bootstrap  # noqa: F401
 import pandas as pd
 
-from comparator.collection.llm_extractor import extract_model_assisted
+from comparator.collection.llm_extractor import extract_model_assisted_with_provenance
 from comparator.collection.scraper import extract
 from comparator.schema import format_list
 
@@ -45,7 +45,9 @@ def rederive(df: pd.DataFrame, path: Path) -> pd.DataFrame:
     """Re-derive COLUMN wherever the HTML snapshot is on disk.
 
     Rows whose snapshot is missing, unreadable, or whose model call fails are
-    passed through unchanged - never blanks a value it could not re-measure.
+    passed through unchanged - never blanks a value it could not re-measure. So
+    are rows another model answered for this time: the row's extraction_model
+    covers all its labels, so mixing judges inside a row would go unrecorded.
     """
     for i, row in df.iterrows():
         html_path = row.get("snapshot_html_path")
@@ -59,7 +61,7 @@ def rederive(df: pd.DataFrame, path: Path) -> pd.DataFrame:
             # script/style and flattens shadow roots before taking the text.
             features = extract(html, language=str(row.get("language", "fr")),
                                page_url=str(row.get("url", "")))
-            fields = extract_model_assisted(
+            fields, model = extract_model_assisted_with_provenance(
                 page_text=features["_page_text"],
                 image_count=features["image_count"],
                 has_animation=features["has_animation"],
@@ -67,6 +69,10 @@ def rederive(df: pd.DataFrame, path: Path) -> pd.DataFrame:
             )
         except Exception as exc:  # noqa: BLE001 - one bad page must not stop the run
             print(f"  skip {row.get('page_id')}: {type(exc).__name__} {exc}")
+            continue
+
+        if model != row.get("extraction_model"):
+            print(f"  skip {row.get('page_id')}: labelled by {row.get('extraction_model')}, {model} answered")
             continue
 
         new = format_list(sorted(set(fields.cross_sold_products)))

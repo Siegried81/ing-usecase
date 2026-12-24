@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import TypedDict
 
 import aiohttp
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
 app = FastAPI(title="Health Dashboard")
@@ -329,24 +329,6 @@ async def dashboard():
     </body>
     </html>
     """
-
-
-@app.websocket("/ws/health")
-async def websocket_health(websocket: WebSocket):
-    """WebSocket endpoint for real-time health updates."""
-    await websocket.accept()
-    try:
-        while True:
-            await websocket.send_json({
-                "timestamp": datetime.now().isoformat(),
-                "services": service_statuses,
-            })
-            await asyncio.sleep(5)
-    except WebSocketDisconnect:
-        return  # the client left; closing an already closed socket would raise
-    except Exception as e:
-        print(f"WebSocket error: {e}")
-        await websocket.close()
 
 
 if __name__ == "__main__":

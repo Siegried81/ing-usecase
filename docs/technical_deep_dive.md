@@ -92,7 +92,7 @@ recomputes the `derived` features and never invents a missing input.
   validated, cross-checked against the dictionary's allowed values. DeepSeek is
   pinned; Groq (three rotating keys), OpenRouter, Cerebras, SambaNova and local
   Ollama are fallbacks recorded in `extraction_model`. DeepSeek gets two retries (2 s,
-  then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback takes over; a timeout is not
+  then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback takes over; a provider silent until the timeout is not
   retried. Each failure is logged with its reason. The model sees only the first
   `PAGE_TEXT_LIMIT` characters of a page, so footer cross-sell often sits below the
   cut; raising it means re-extracting every page.
@@ -123,7 +123,7 @@ recomputes the `derived` features and never invents a missing input.
 | `rubric.py` | Nothing: emits the sheet, merges it back | First non-empty value wins, nothing is averaged |
 | `benchmarks.py` | What three attention-selected brands do differently | Selected on search attention alone, not a causal claim |
 | `reputation.py` | Belgian headlines per theme, 90-day window | Themes, never sentiment |
-| `market_context.py`, `research.py` | Share prices, paper search | Standalone, not wired into the report |
+| `research.py` | Paper search | Standalone, not wired into the report |
 
 **Generation and reporting.**
 

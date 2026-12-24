@@ -357,6 +357,59 @@ def test_a_rate_keyword_inside_a_longer_word_is_not_a_rate():
     assert scraper._rate("Taux d'intérêts de 3,5% par an", "fr") == (True, 3.5)
 
 
+@pytest.mark.parametrize(("text", "expected"), [
+    ("Compte 100% en ligne avec un taux de 2,10% brut", (True, 2.1)),
+    ("Profitez de 20% de réduction, taux de 2% brut", (True, 2.0)),
+    ("Rendement avant impôt de 2,5%", (True, 2.5)),
+    # Wording read on VDK, ING and KBC pages.
+    ("un précompte mobilier de 15 %. Taux annualisés à partir de juillet : Intérêt de base : 1,67 %", (True, 1.67)),
+    ("précompte mobilier de 30%. Taux de 2%", (True, 2.0)),
+    ("Précompte mobilier : 15 %. Taux : 0,5 %", (True, 0.5)),
+    ("Exonéré de précompte mobilier, taux de 2%", (True, 2.0)),
+    ("taux sans impôt de 2%", (True, 2.0)),
+    ("Taux net après précompte : 1,5%", (True, 1.5)),
+    ("Taux non imposable de 2%", (True, 2.0)),
+    ("taux d'imposition de 33%", (False, None)),
+    ("Exonéré de précompte mobilier : taux de 2%", (True, 2.0)),
+    ("les intérêts sont exonérés du précompte mobilier de 15%", (False, None)),
+    ("Intérêts exonérés jusqu'à 1000 euros, au-delà précompte mobilier de 15%", (False, None)),
+    ("Profitez de 20% de réduction. Taux sur demande", (False, None)),
+    ("le capital sera imposé à un taux de 33%", (False, None)),
+    ("votre taux d'intérêt et pouvez emprunter 100% de la valeur", (False, None)),
+])
+def test_a_rate_is_the_percentage_its_keyword_describes(text, expected):
+    assert scraper._rate(text, "fr") == expected
+
+
+def test_a_tax_free_rate_is_a_rate():
+    assert scraper._rate("Tax-free interest of 2 % per year", "en") == (True, 2.0)
+    assert scraper._rate("Vrijgesteld van roerende voorheffing: rente 1,5 %", "nl") == (True, 1.5)
+    assert scraper._rate("interest rate after tax of 2%", "en") == (True, 2.0)
+    assert scraper._rate("tax on savings: our rate is 2%", "en") == (True, 2.0)
+    assert scraper._rate("rente na belasting 2%", "nl") == (True, 2.0)
+    assert scraper._rate("interest is taxed at a rate of 30%", "en") == (False, None)
+    assert scraper._rate("rente, roerende voorheffing van 30%", "nl") == (False, None)
+
+
+@pytest.mark.parametrize(("text", "language", "expected"), [
+    ("Onbeperkt gratis geld afhalen", "nl", 0),
+    ("Beperkte tijd geldig", "nl", 1),
+    ("Tijdsbeperkt aanbod", "nl", 1),
+    ("Déposez avant le 1er octobre 2026", "fr", 1),
+    ("Assurance temporaire décès", "fr", 0),
+    ("Une assurance-vie temporaire", "fr", 0),
+    ("Assurances\xa0temporaires", "fr", 0),
+    ("Offre temporaire", "fr", 1),
+])
+def test_urgency_terms_start_a_word_and_are_not_product_names(text, language, expected):
+    assert scraper._count_urgency_markers(text, language) == expected
+
+
+@pytest.mark.parametrize("text", ["€50 offerts", "€ 50 offerts", "50 € offerts", "50 EUR offerts", "1,5 % brut"])
+def test_an_amount_counts_once_wherever_the_sign_is(text):
+    assert scraper.extract(f"<html><body><p>{text}</p></body></html>", language="fr")["numeric_claim_count"] == 1
+
+
 # --- capture quality ---------------------------------------------------------------
 def test_error_wording_inside_a_full_page_does_not_condemn_it():
     row = {"word_count": 600, "image_count": 5, "cta_count": 3, "page_height_px": 4000,

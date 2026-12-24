@@ -55,7 +55,6 @@ when their key is set in `.env`.
 | Ollama (fallback) | same, but runs locally: nothing leaves the machine | local |
 | NewsAPI.org, newsapi.ai | the bank name as a search term | see their terms |
 | Semantic Scholar | your Research query | United States |
-| Finnhub | a stock ticker | United States |
 | Render (hosting) | the access logs above | servers in Frankfurt |
 
 The models get page text, never anything typed by a visitor. DeepSeek is the

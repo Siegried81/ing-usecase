@@ -30,6 +30,8 @@ SIGNATURE_FEATURES = 3
 # CAPTURE_INVALID_FEATURES so the card follows the withdrawal automatically.
 _FIELD_SOURCE = {
     ("imagery", "animated"): "has_animation",
+    ("imagery", "people_present"): "people_present",
+    ("imagery", "dominant_image_type"): "dominant_image_type",
     ("layout", "cta_count"): "cta_count",
 }
 

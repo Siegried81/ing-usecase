@@ -7,7 +7,7 @@
       "id": "R1",
       "title": "Strip back urgency and deadline language",
       "priority": "high",
-      "finding": "ING uses about 4 urgency or deadline markers per page against a peer average of 0.6, a gap of 3.69 standard deviations and the single largest difference in the comparison; it is also one of the three signals that most distinguishes ING from the market.",
+      "finding": "ING uses about 4 urgency or deadline markers per page against a peer average of 0.6, a gap of 4.14 standard deviations and the single largest difference in the comparison; it is also one of the three signals that most distinguishes ING from the market.",
       "recommendation": "On the current-account pages, remove countdown and deadline phrasing (closing dates, 'only until', 'last chance') and keep at most one time-bound element per page, tied to a real, verifiable end date.",
       "features": [
         "urgency_marker_count"

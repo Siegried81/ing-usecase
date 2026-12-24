@@ -315,8 +315,9 @@ One 429 from DeepSeek was enough to hand a page to Groq, so a short rate limit
 could put two judges in one dataset. DeepSeek now gets two retries (2 s, then
 8 s) on 429, 500, 502, 503 and 504, the statuses and delays `render.py` already
 uses, and on a dropped connection. A refused key (401) or an empty balance (402) still moves on at once, and
-the fallbacks are not retried. Neither is a timeout, which already cost its full
-wait. Each failure is logged with its reason, never with the key. Each answer
+the fallbacks are not retried. Neither is a provider that sends nothing before the
+timeout, which already cost its full wait; an answer that stalls halfway counts as a
+dropped connection, except on calls allowed more than 60 s (recommendations, site). Each failure is logged with its reason, never with the key. Each answer
 logs its token usage at INFO level, which `run_collection.py`,
 `import_captures.py` and `serve_web.py` display. No stored row changes. A new
 collection should hold fewer rows labelled by a fallback.
@@ -326,6 +327,52 @@ shares its origin with the UI, whose `sessionStorage` holds the API token. The
 one inline script of the generated site is allowed by its hash: if that script
 changes, regenerate the site or its explanation toggle stops working.
 
-Not adopted from the same audit: Redis, Celery, Prometheus, a secrets manager
+Considered and not adopted: Redis, Celery, Prometheus, a secrets manager
 and PII masking. Collection is a batch of public pages run by hand, and masking
 would change the text the features are measured on.
+
+## 2026-12-24: Image labels are withdrawn, and three counting rules change
+
+`people_present`, `dominant_image_type` and `imagery_register` come from a model
+that reads the page text and an image count, never an image. `people_present` was
+true on 45 of 51 pages. All three join `CAPTURE_INVALID_FEATURES`: collected, never
+compared. The comparison goes from 33 to 32 features.
+
+Three measures are counted differently:
+
+- `rate_shown`, `rate_value_pct`: a keyword belongs to the percentage nearest to it.
+  A tax, a discount or a value of 100% and more is not a rate.
+- `urgency_marker_count`: a term must start a word ("onbeperkt" no longer counts as
+  "beperkt"), "1er octobre" is a date, and "Assurance temporaire" is a product.
+- `numeric_claim_count`: "€50" and "€ 50" count like "50 €".
+
+`campaigns.csv` and `campaigns_scored.csv` were measured again from the original
+captures, restored from git history (`docs/pipeline.md`). The previous rules give
+back every stored value on those files, so each change below comes from the new
+rules: 15 cells on 11 pages. Four false rates go (15, 33 and 100 become blank, VDK
+savings 15 becomes 1.67). Urgency drops by 1 on four pages, none of them ING's.
+Quoted figures rise on ING's English page (5 to 25) and on three VDK pages.
+`real_captures.csv` is not touched: it comes from an earlier collection.
+
+Both changes together move ING's position from 0.407 to 0.400, with the same
+verdict, and its urgency gap from +3.69 to +4.14 SD, because the peers' mean drops
+from 0.64 to 0.56. ING's nearest banks were Belfius, VDK and BNP Paribas Fortis, and
+are now Belfius, VDK and bunq.
+
+`schema.validate()` warns when the regex and the model disagree on whether a page
+shows a rate. It changes no value.
+
+DeepSeek was asked three times about each of the 18 current-account pages.
+Among the features in the distance, `hidden_conditions_behind_free_claim` changed on
+5 pages and the others on 0 to 4. Outside it, `primary_product` changed on 10,
+`cross_sold_products` on 9 and `target_personas` on 7. A label stays one draw;
+`limitations.md` gives the counts (`scripts/measure_label_stability.py`).
+
+The site manifest names the models that wrote the pages, not the one that wrote the
+recommendations. `rederive_cross_sold_products.py` skips a row answered by another
+model. `charts.md` and D-06 now give Cohen's d in pages (14 against 4), which is what
+it was always computed on.
+
+Removed: `fix_rate_fields.py`, `fix_cta_count.py` and `rederive_urgency_markers.py`
+(covered by `rederive_scraper_fields.py`), `market_context.py`, the health
+dashboard's unused WebSocket.

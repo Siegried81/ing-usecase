@@ -178,7 +178,12 @@ def _deviation_section(deviations: pd.DataFrame, focus: str, n_peers: int) -> li
     return lines
 
 
-def _category_section(comparison: pd.DataFrame, n_traditional: int, n_challenger: int) -> list[str]:
+def _category_section(comparison: pd.DataFrame) -> list[str]:
+    # category_comparison() averages pages, not banks: a bank with three pages weighs three times.
+    n_traditional, n_challenger = (
+        (int(comparison["n_traditional"].max()), int(comparison["n_challenger"].max()))
+        if len(comparison) else (0, 0)
+    )
     lines = [
         "## 3. What separates traditional banks from challengers",
         "",
@@ -195,7 +200,7 @@ def _category_section(comparison: pd.DataFrame, n_traditional: int, n_challenger
         "",
         "**This is descriptive, not a significance test.** Cohen's d is being used here purely as "
         f"a *ranking device* for which features separate the groups most. With {n_traditional} "
-        f"bank(s) on one side and {n_challenger} on the other, no p-value would be meaningful, and "
+        f"page(s) on one side and {n_challenger} on the other, no p-value would be meaningful, and "
         "none is computed anywhere in this project (PRD risk R-03).",
         "",
     ]
@@ -307,7 +312,7 @@ def build_chart_report(
                 f"**The line worth arguing about is the {len(accounting['categorical'])} "
                 "categorical and list features.** They are not free text and not redundant: "
                 "things like `benefit_framing`, `fab_level`, `layout_archetype`, "
-                "`dominant_image_type`, `persuasion_levers`, and seven of the banking-domain "
+                "`persuasion_levers`, and seven of the banking-domain "
                 "dimensions. A euclidean distance cannot take a raw category, so they sit out "
                 "of every distance and positioning calculation today.",
                 "",
@@ -329,11 +334,9 @@ def build_chart_report(
     lines += _positioning_section(positioning, categories)
     lines += ["---", ""]
     n_peers = max(0, len(positioning.scores) - 1)
-    n_traditional = int((categories == "traditional").sum())
-    n_challenger = int((categories == "challenger").sum())
     lines += _deviation_section(deviations, focus, n_peers)
     lines += ["---", ""]
-    lines += _category_section(comparison, n_traditional, n_challenger)
+    lines += _category_section(comparison)
     lines += ["---", ""]
     lines += _similarity_section(distances, clusters, focus)
     lines += ["---", ""]

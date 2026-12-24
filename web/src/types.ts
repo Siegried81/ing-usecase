@@ -148,6 +148,8 @@ export interface SitePage {
   title: string;
   file: string;
   used_fallback: boolean;
+  /** "provider/model" that wrote the page; null for a fallback page. */
+  model?: string | null;
   recommendations_implemented: string[];
 }
 

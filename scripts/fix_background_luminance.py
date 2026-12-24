@@ -17,8 +17,8 @@ dominant_colour_hex and accent_colour_count deliberately keep their full-page
 basis: a brand accent is a few percent of a page, and cropping would hide it
 again.
 
-WHY THIS NEEDS NO COMPLIANCE CHECK: same reasoning as fix_cta_count.py and
-fix_rate_fields.py - it re-reads a screenshot_path already on disk, makes no
+WHY THIS NEEDS NO COMPLIANCE CHECK: same reasoning as
+rederive_scraper_fields.py - it re-reads a screenshot_path already on disk, makes no
 fetch, so assert_can_fetch() does not apply.
 
     python3 scripts/fix_background_luminance.py --dataset data/processed/campaigns.csv \

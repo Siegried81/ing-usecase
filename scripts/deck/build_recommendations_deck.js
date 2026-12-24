@@ -165,8 +165,8 @@ function caption(slide, text, x, y, w) {
   frame(s, "What it concluded about ING");
 
   const stats = [
-    { n: "4.0", unit: "urgency markers per page", sub: "against a peer mean of 0.64 — about 3.7 standard deviations above the set, and ING's strongest measured signature." },
-    { n: "1.0", unit: "call to action per page", sub: "against a peer mean of 6.18. The only measured gap where ING sits below its peers rather than above." },
+    { n: "4.0", unit: "urgency markers per page", sub: "against a peer mean of 0.56 — about 4.1 standard deviations above the set, and ING's strongest measured signature." },
+    { n: "11,149px", unit: "page height, against 6,412px", sub: "ING's pages run about 74% longer than the set, so the offer sits further from the top." },
     { n: "0.67", unit: "‘free’ claims with conditions elsewhere", sub: "against a peer mean of 0.23 — the qualifying conditions are not adjacent to the claim they qualify." },
   ];
   const cw = 3.86, gap = 0.36;
