@@ -308,3 +308,24 @@ The capture date that check counts is now the UTC date. A row with a non-UTC
 offset used to crash it (pandas returns an object column for mixed offsets),
 and a page captured at 01:00 at +02:00 counted as the next day. The collector
 writes UTC, so the 16 real rows, all from 2026-09-21, are unaffected.
+
+## 2026-12-24: The pinned model is retried before a fallback labels the page
+
+One 429 from DeepSeek was enough to hand a page to Groq, so a short rate limit
+could put two judges in one dataset. DeepSeek now gets two retries (2 s, then
+8 s) on 429, 500, 502, 503 and 504, the statuses and delays `render.py` already
+uses, and on a dropped connection. A refused key (401) or an empty balance (402) still moves on at once, and
+the fallbacks are not retried. Neither is a timeout, which already cost its full
+wait. Each failure is logged with its reason, never with the key. Each answer
+logs its token usage at INFO level, which `run_collection.py`,
+`import_captures.py` and `serve_web.py` display. No stored row changes. A new
+collection should hold fewer rows labelled by a fallback.
+
+`serve_web.py` sends a Content-Security-Policy and `nosniff`. The generated site
+shares its origin with the UI, whose `sessionStorage` holds the API token. The
+one inline script of the generated site is allowed by its hash: if that script
+changes, regenerate the site or its explanation toggle stops working.
+
+Not adopted from the same audit: Redis, Celery, Prometheus, a secrets manager
+and PII masking. Collection is a batch of public pages run by hand, and masking
+would change the text the features are measured on.

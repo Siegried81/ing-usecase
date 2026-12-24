@@ -27,11 +27,17 @@ check against each provider's current docs if a call starts failing.
 from __future__ import annotations
 
 import json
+import logging
 import os
+import time
 
 import requests
 from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError
+
+from comparator.collection.render import RETRY_BACKOFF_S, RETRY_STATUSES
+
+logger = logging.getLogger(__name__)
 
 # Load environment variables via python-dotenv.
 load_dotenv()
@@ -221,13 +227,16 @@ def _content_of(response: requests.Response) -> str:
     list (quota pages, gateway errors). That used to raise KeyError/IndexError
     straight out of the fallback loop, skipping every remaining provider; it is
     now a RequestException like any other failed call, so the chain moves on.
+    The token usage is logged because it is what a call costs.
     """
     try:
-        content = response.json()["choices"][0]["message"]["content"]
+        body = response.json()
+        content = body["choices"][0]["message"]["content"]
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise requests.RequestException(f"malformed response body: {exc!r}") from exc
     if not isinstance(content, str):
         raise requests.RequestException("response content is not text")
+    logger.info("model %s answered, usage: %s", body.get("model"), body.get("usage"))
     return content
 
 
@@ -257,6 +266,12 @@ def _call_llm(user_prompt: str, *, system_prompt: str = SYSTEM_PROMPT, timeout: 
     (Decision 6). Previously the fallback was invisible - a run that started on
     one provider and finished on another produced a dataset that looked
     uniformly labelled but was not.
+
+    The pinned model is retried on a transient failure (rate limit, server
+    error, dropped connection) before the chain moves on, because moving on
+    changes the judge. A timeout is not retried: it already cost its full wait. The
+    fallbacks are not: the next key or provider is the retry. Each failure is
+    logged, so a run that fell back also says why.
     """
     errors: list[str] = []
 
@@ -267,17 +282,31 @@ def _call_llm(user_prompt: str, *, system_prompt: str = SYSTEM_PROMPT, timeout: 
             continue
         model = os.getenv(model_env, default_model)
         resolved_url = _provider_url(name, url)
+        delays = RETRY_BACKOFF_S if name == "deepseek" else ()
         for key in keys:
-            try:
-                text = _call_openai_compatible(resolved_url, key, model, user_prompt, system_prompt=system_prompt, timeout=timeout)
-                return text, f"{name}/{model}"
-            except requests.RequestException as exc:  # noqa: PERF203 - key rotation needs the loop
-                errors.append(f"{name}: {exc}")
+            for delay in (*delays, None):
+                try:
+                    text = _call_openai_compatible(resolved_url, key, model, user_prompt, system_prompt=system_prompt, timeout=timeout)
+                    return text, f"{name}/{model}"
+                except (requests.RequestException, UnicodeEncodeError) as exc:
+                    # A key with a line break or a non-Latin-1 character cannot be sent.
+                    # requests quotes the whole header, key included, in the first case.
+                    malformed = isinstance(exc, (requests.exceptions.InvalidHeader, UnicodeEncodeError))
+                    reason = f"{name}: {'malformed API key' if malformed else exc}"
+                    errors.append(reason)
+                    status = getattr(getattr(exc, "response", None), "status_code", None)
+                    dropped = isinstance(exc, requests.ConnectionError) and not isinstance(exc, requests.Timeout)
+                    if delay is None or not (dropped or status in RETRY_STATUSES):
+                        logger.warning("%s - trying the next provider", reason)
+                        break
+                    logger.warning("%s - retrying in %ss", reason, delay)
+                    time.sleep(delay)
 
     try:
         return _call_ollama(user_prompt, system_prompt=system_prompt, timeout=timeout), f"ollama/{os.getenv('OLLAMA_MODEL', 'llama3.1')}"
     except requests.RequestException as exc:
         errors.append(f"ollama: {exc}")
+        logger.warning("ollama: %s - no provider left", exc)
 
     raise LLMExtractionError(f"every provider failed: {'; '.join(errors)}")
 

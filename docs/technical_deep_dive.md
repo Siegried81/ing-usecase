@@ -91,7 +91,9 @@ recomputes the `derived` features and never invents a missing input.
 - `llm_extractor.py`: all model-assisted fields in one structured call, pydantic
   validated, cross-checked against the dictionary's allowed values. DeepSeek is
   pinned; Groq (three rotating keys), OpenRouter, Cerebras, SambaNova and local
-  Ollama are fallbacks recorded in `extraction_model`. The model sees only the first
+  Ollama are fallbacks recorded in `extraction_model`. DeepSeek gets two retries (2 s,
+  then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback takes over; a timeout is not
+  retried. Each failure is logged with its reason. The model sees only the first
   `PAGE_TEXT_LIMIT` characters of a page, so footer cross-sell often sits below the
   cut; raising it means re-extracting every page.
 - `quality.py`: separates a campaign page from a JS shell, a maintenance notice or
@@ -143,7 +145,8 @@ recomputes the `derived` features and never invents a missing input.
 loaders and visible warnings for missing files. `web/` is React 18 + Vite fed by
 `report.json`, `operations.json` and `trends.json`, plus live calls to
 `scripts/serve_web.py` (FastAPI) for recommendations, site generation and research.
-`serve_web.py` re-derives no number. `scripts/one_off/` holds single-use
+`serve_web.py` re-derives no number. It sends a Content-Security-Policy on every
+page except FastAPI's `/docs` and `/redoc`. `scripts/one_off/` holds single-use
 re-collection YAMLs.
 
 ## 4. Testing and CI

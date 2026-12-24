@@ -47,7 +47,8 @@ const OPERATOR_TABS: Tab[] = ["home", "profiles", "data", "rubric", "collection"
 
 export default function App() {
   const [report, setReport] = useState<Report | null>(null);
-  const [operations, setOperations] = useState<Operations | null>(null);
+  // undefined while loading, null once the file is known to be missing.
+  const [operations, setOperations] = useState<Operations | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("analysis");
 
@@ -83,7 +84,8 @@ export default function App() {
   const focusBank = report.banks.find((b) => b.name === headline.focus);
   const nearest = report.nearestToFocus[0];
   const biggest = report.peerGaps[0];
-  const needsOperations = OPERATOR_TABS.includes(tab) && !operations;
+  const needsOperations = OPERATOR_TABS.includes(tab) && operations === null;
+  const loadingOperations = OPERATOR_TABS.includes(tab) && operations === undefined;
 
   return (
     <>
@@ -112,6 +114,10 @@ export default function App() {
           ))}
         </div>
       </div>
+
+      {loadingOperations && (
+        <div className="wrap" role="status" style={{ paddingTop: 40, color: "var(--ink-3)" }}>Loading…</div>
+      )}
 
       {needsOperations && (
         <div className="wrap">
