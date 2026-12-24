@@ -480,7 +480,7 @@ def render(url: str, *, screenshot_path: str | Path | None = None,
                 browser.close()
     except Exception as exc:
         if refused:
-            raise ScrapingNotAllowed(f"{refused[0]}: robots.txt disallows this navigation or redirect") from exc
+            raise ScrapingNotAllowed(f"{refused[0]}: refused by the fetch gate (robots.txt or private address)") from exc
         message = str(exc)
         if "Executable doesn't exist" in message or "playwright install" in message:
             raise RenderUnavailable(

@@ -265,6 +265,7 @@ def test_render_refuses_a_redirect_whose_target_disallows_robots(monkeypatch):
     browser.close()
     manager.stop()
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr(compliance, "_refuse_private_host", lambda url: None)  # the servers are local
     compliance.clear_cache()
     server_a, server_b = _redirecting_servers(b"User-agent: *\nDisallow: /\n")
     try:
@@ -282,6 +283,7 @@ def test_render_still_follows_a_redirect_whose_target_allows_robots(monkeypatch)
     browser.close()
     manager.stop()
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr(compliance, "_refuse_private_host", lambda url: None)  # the servers are local
     compliance.clear_cache()
     server_a, server_b = _redirecting_servers(b"User-agent: *\nAllow: /\n")
     try:
@@ -293,6 +295,47 @@ def test_render_still_follows_a_redirect_whose_target_allows_robots(monkeypatch)
         compliance.clear_cache()
     assert "FINAL PAGE" in result.html
     assert result.http_status == 200
+
+
+def test_the_browser_keeps_a_page_away_from_local_addresses(monkeypatch):
+    """Cross-origin assets skip our gate on purpose; Chrome's local network checks
+    stop them. This fails if a browser or launch option ever turns those off."""
+    manager, browser = _chrome()
+    browser.close()
+    manager.stop()
+    asked = {"page": [], "inside": []}
+
+    def recorder(name, body):
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                asked[name].append(self.path)
+                self.send_response(302 if self.path == "/moved" else 200)
+                self.send_header("Location", f"{private}/after-redirect")
+                self.send_header("Content-Type", "text/plain" if self.path == "/robots.txt" else "text/html")
+                self.end_headers()
+                self.wfile.write(b"User-agent: *\nAllow: /\n" if self.path == "/robots.txt" else body)
+        return Handler
+
+    inside = _serve(recorder("inside", b"INSIDE"))
+    private = f"http://127.0.0.1:{inside.server_port}"
+    page = _serve(recorder("page",
+        f'<img src="{private}/i.png"><iframe src="{private}/f"></iframe><img src="/moved">'.encode()))
+
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setattr(compliance, "_refuse_private_host", lambda url: None)  # the servers are local
+    compliance.clear_cache()
+    try:
+        result = render.render(f"http://127.0.0.1:{page.server_port}/start", channel="chrome", timeout_ms=10_000)
+    finally:
+        page.shutdown()
+        inside.shutdown()
+        compliance.clear_cache()
+    assert result.http_status == 200
+    assert "/moved" in asked["page"]
+    assert asked["inside"] == []
 
 
 def test_measurement_counts_visible_hero_area_and_each_picture_once():

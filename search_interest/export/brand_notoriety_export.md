@@ -1,4 +1,4 @@
-# Export notoriété de marque — Benchmark ING vs concurrents
+# Export notoriété de marque : Benchmark ING vs concurrents
 
 Document généré automatiquement à partir de `benchmark.db`, destiné à servir d'entrée à un autre pipeline (rapprochement avec les campagnes publicitaires réelles). Le projet compare uniquement la notoriété de marque (recherche du nom de banque, sans contexte produit) des 9 banques du panel : ING, KBC, CBC, BNP Paribas Fortis, Argenta, Crelan, Revolut, N26, bunq.
 

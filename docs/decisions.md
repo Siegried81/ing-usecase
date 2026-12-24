@@ -390,3 +390,20 @@ screenshots follow that run. Three wordings were edited by hand afterwards: the 
 verb of R2's action; R7's title, which asked for a smaller opening block while its text
 asked for a larger image; and the summary, which called ING the highest on figures quoted
 when Argenta is (33 against 25.33).
+
+## 2026-12-24: fastapi 0.163.2 and matplotlib 3.10.9
+
+Both are the first releases with a fix for the flaws found in the pinned versions: a
+denial of service in fastapi 0.141.1 (CVE-2026-155328) and code injection in matplotlib
+3.10.7. No measure changes. The publish workflow now gives `packages: write` to its one
+job only, and every GitHub Action is pinned by commit.
+
+## 2026-12-24: Collection refuses private addresses
+
+Collection now refuses a host whose address is private or local (`_refuse_private_host`
+in `compliance.py`), before every request made with `requests` (pages, images,
+`robots.txt`, every redirect) and before the page a render opens. A page could otherwise
+point one of them at this machine or the local network. The images, frames and scripts a
+render loads are kept away from local addresses by Chromium's own local network checks,
+and a test fails if they are turned off. The bank pages have public addresses, so no stored row and no
+measure changes.

@@ -26,6 +26,7 @@ from comparator.collection.compliance import (  # noqa: E402
     assert_can_fetch,
     check_robots,
     clear_cache,
+    get_checked,
 )
 from comparator.collection.llm_extractor import (  # noqa: E402
     LLMExtractionError,
@@ -127,6 +128,58 @@ def test_robots_is_fetched_once_per_domain():
         for i in range(5):
             check_robots(f"https://example.com/page-{i}")
     assert get.call_count == 1
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1/x", "http://localhost:8001/x", "http://10.0.0.5/x", "http://192.168.1.10/x",
+    "http://169.254.169.254/latest/meta-data/", "http://[::1]/x", "http://[::ffff:127.0.0.1]/x",
+    "http://127.1/x", "http://169.254.169.254\\@example.com/x",  # urlparse reads example.com, requests does not
+])
+def test_a_private_address_is_refused_before_any_request(url):
+    clear_cache()
+    with patch("comparator.collection.compliance.requests.get") as get:
+        with pytest.raises(ScrapingNotAllowed):
+            get_checked(url)
+    get.assert_not_called()
+
+
+def test_a_name_with_one_private_address_is_refused(monkeypatch):
+    clear_cache()
+    answers = [(2, 1, 6, "", (ip, 0)) for ip in ("93.184.215.14", "10.0.0.5")]
+    monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: answers)
+    with patch("comparator.collection.compliance.requests.get") as get:
+        assert check_robots("https://intranet.example/x").allowed is False
+    get.assert_not_called()
+
+
+@pytest.mark.parametrize("redirecting", ["https://example.com/robots.txt", "https://example.com/page"])
+def test_a_redirect_to_a_private_address_is_refused(redirecting):
+    """The page and its robots.txt can both redirect; neither may lead inside."""
+    clear_cache()
+    asked = []
+
+    def fake_get(url, **kwargs):
+        asked.append(url)
+        response = _robots_response(302 if url == redirecting else 200, "User-agent: *\nAllow: /")
+        response.headers = {"Location": "http://169.254.169.254/latest/"}
+        return response
+
+    with patch("comparator.collection.compliance.requests.get", side_effect=fake_get):
+        with pytest.raises(ScrapingNotAllowed):
+            get_checked("https://example.com/page")
+    assert not [u for u in asked if "169.254" in u]
+
+
+def test_a_private_address_is_refused_even_when_robots_is_cached(monkeypatch):
+    """The robots.txt cache must not skip the address check on later requests."""
+    clear_cache()
+    with patch("comparator.collection.compliance.requests.get",
+               return_value=_robots_response(200, "User-agent: *\nAllow: /")) as get:
+        assert check_robots("https://example.com/a").allowed is True
+        monkeypatch.setattr("socket.getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("127.0.0.1", 0))])
+        with pytest.raises(ScrapingNotAllowed):
+            get_checked("https://example.com/b")
+    assert get.call_count == 1  # robots.txt only
 
 
 def test_assert_can_fetch_raises_when_disallowed():

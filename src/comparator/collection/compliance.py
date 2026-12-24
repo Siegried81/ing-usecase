@@ -9,12 +9,15 @@ allowed rather than assumed fine.
 """
 from __future__ import annotations
 
+import ipaddress
+import socket
 from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 
 import requests
+from urllib3.util import parse_url
 
 USER_AGENT = "BeCode-ING-CampaignComparator/0.2 (student POC, contact: team)"
 ROBOTS_TIMEOUT_S = 15
@@ -35,7 +38,31 @@ class ComplianceCheck:
 
 
 class ScrapingNotAllowed(Exception):
-    """Raised when robots.txt disallows fetching a URL. Never bypassed."""
+    """Raised when robots.txt or a non-public address forbids a URL. Never bypassed."""
+
+
+def _refuse_private_host(url: str) -> None:
+    """Raise ScrapingNotAllowed unless every address of the URL's host is public.
+
+    Image URLs and redirects come from the page being read, so a page could point
+    us at this machine, the local network or a cloud metadata service.
+
+    shortcut: requests resolves the name again when it connects, so a DNS answer
+    that changes in between gets through; pin the address if URLs ever come from users.
+    A network where only a proxy resolves names gets every host refused.
+    """
+    # Read the host as requests does: urlparse sees example.com in
+    # http://127.0.0.1\@example.com, while requests connects to 127.0.0.1.
+    try:
+        host = parse_url(requests.Request("GET", url).prepare().url).host.strip("[]")
+        addresses = socket.getaddrinfo(host, None)
+    except (OSError, ValueError) as exc:  # no such name, or not a URL requests can read
+        raise ScrapingNotAllowed(f"{url}: could not resolve its host: {exc}") from exc
+    for *_, address in addresses:
+        ip = ipaddress.ip_address(address[0].split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if not ip.is_global or ip.is_multicast:
+            raise ScrapingNotAllowed(f"{url}: {host} is not a public address ({ip})")
 
 
 def _robots_url(url: str) -> str:
@@ -67,8 +94,10 @@ def _fetch_robots(robots_url: str) -> RobotFileParser:
     parser = RobotFileParser()
     parser.set_url(robots_url)
 
-    response = requests.get(
-        robots_url, headers={"User-Agent": USER_AGENT}, timeout=ROBOTS_TIMEOUT_S
+    # robots.txt has no robots.txt of its own to ask, hence the empty gate;
+    # get_checked still refuses a private host.
+    response = get_checked(
+        robots_url, gate=lambda _url: None, headers={"User-Agent": USER_AGENT}, timeout=ROBOTS_TIMEOUT_S
     )
     if response.status_code in (401, 403):
         parser.disallow_all = True
@@ -115,11 +144,13 @@ def get_checked(url: str, *, gate: Callable[[str], None] | None = None, **kwargs
     alone never sees the page it ends on: a site whose robots.txt allows the
     entry URL could bounce us to a host or path that disallows it. Redirects are
     followed here by hand, the gate runs before each hop, and a disallowed hop
-    raises ScrapingNotAllowed before anything is requested from it. `gate` lets a
+    raises ScrapingNotAllowed before anything is requested from it. A private host
+    is refused at every hop too, whatever the gate and the robots cache say. `gate` lets a
     caller pass its own module-level assert_can_fetch (tests patch that name).
     """
     gate = gate or assert_can_fetch
     for _ in range(MAX_REDIRECTS + 1):
+        _refuse_private_host(url)
         gate(url)
         response = requests.get(url, allow_redirects=False, **kwargs)
         status = response.status_code

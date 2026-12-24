@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import importlib.util
 import io
+import re
 import sys
 import types
 from pathlib import Path
@@ -197,6 +198,15 @@ def _health_module(status: int):
         return _load("health_dashboard_c", ROOT / "services" / "health_dashboard.py")
     finally:
         del sys.modules["aiohttp"]
+
+
+@pytest.mark.parametrize("package", ["fastapi", "uvicorn"])
+def test_the_dashboard_image_pins_the_same_version_as_requirements(package):
+    # Two files pin these packages, and a security bump has to reach both.
+    def pin(path):
+        return re.search(rf"\b{package}==([\w.]+)", (ROOT / path).read_text(encoding="utf-8"))[1]
+
+    assert pin("services/Dockerfile") == pin("requirements.txt")
 
 
 CONFIG = {"url": "http://svc/health", "name": "Svc"}

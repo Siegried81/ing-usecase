@@ -4,7 +4,7 @@ numpy==2.3.4
 scipy==1.16.3
 # scikit-learn is deliberately absent: it was never imported anywhere.
 # cluster_banks() (analysis.py) uses scipy.cluster.hierarchy, not sklearn.
-matplotlib==3.10.7
+matplotlib==3.10.9
 PyYAML==6.0.3
 # Bumped from 8.4.2, which GitHub Dependabot flagged as vulnerable.
 pytest==9.0.3
@@ -34,5 +34,5 @@ python-dotenv==1.2.2
 # requirements-geo.txt. This file stays the main pipeline's.
 
 # scripts/serve_web.py (recommendations + site backend).
-fastapi==0.141.1
+fastapi==0.163.2
 uvicorn==0.53.0
