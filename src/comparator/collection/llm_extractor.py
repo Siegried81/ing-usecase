@@ -269,9 +269,11 @@ def _call_llm(user_prompt: str, *, system_prompt: str = SYSTEM_PROMPT, timeout: 
 
     The pinned model is retried on a transient failure (rate limit, server
     error, dropped connection) before the chain moves on, because moving on
-    changes the judge. A timeout is not retried: it already cost its full wait. The
-    fallbacks are not: the next key or provider is the retry. Each failure is
-    logged, so a run that fell back also says why.
+    changes the judge. An answer that stalls halfway counts as a dropped connection
+    on a short timeout (labelling); on a long one, three waits would freeze the page.
+    A provider that sends nothing before the timeout is not retried: it already cost
+    its full wait. The fallbacks are not retried: the next key or provider is the
+    retry. Each failure is logged, so a run that fell back also says why.
     """
     errors: list[str] = []
 
@@ -295,7 +297,10 @@ def _call_llm(user_prompt: str, *, system_prompt: str = SYSTEM_PROMPT, timeout: 
                     reason = f"{name}: {'malformed API key' if malformed else exc}"
                     errors.append(reason)
                     status = getattr(getattr(exc, "response", None), "status_code", None)
-                    dropped = isinstance(exc, requests.ConnectionError) and not isinstance(exc, requests.Timeout)
+                    # requests reports a stalled answer as a ConnectionError, not a Timeout.
+                    long_stall = timeout > 60 and "timed out" in str(exc)
+                    dropped = (isinstance(exc, (requests.ConnectionError, requests.exceptions.ChunkedEncodingError))
+                               and not isinstance(exc, requests.Timeout) and not long_stall)
                     if delay is None or not (dropped or status in RETRY_STATUSES):
                         logger.warning("%s - trying the next provider", reason)
                         break

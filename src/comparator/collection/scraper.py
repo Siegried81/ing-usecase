@@ -63,7 +63,7 @@ _FIRST_PERSON_PLURAL = {
     "en": {"we", "our", "ours", "us"},
 }
 _URGENCY_MARKERS = {
-    "nl": ["nog tot", "beperkt", "tijdelijk", "alleen vandaag"],
+    "nl": ["nog tot", "beperkt", "tijdsbeperkt", "tijdelijk", "alleen vandaag"],
     "fr": ["offre limitee", "offre limitée", "jusqu'au", "temporaire", "seulement"],
     "en": ["only until", "limited offer", "limited time", "today only"],
 }
@@ -91,7 +91,7 @@ _MONTHS = (
     "|january|february|march|may|june|july|august|october"
 )
 _DATE_RE = re.compile(
-    rf"\b\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d{{2,4}}\b|\b\d{{1,2}}\s+(?:{_MONTHS})\b",
+    rf"\b\d{{1,2}}[/.\-]\d{{1,2}}[/.\-]\d{{2,4}}\b|\b\d{{1,2}}(?:er|st|nd|rd|th)?\s+(?:{_MONTHS})\b",
     re.I,
 )
 # The keywords _rate() requires near a percentage - see its docstring.
@@ -100,6 +100,20 @@ _RATE_KEYWORDS = {
     "fr": ["taux", "interet", "intérêt", "rendement", "tae", "taeg"],
     "en": ["rate", "interest", "apr", "yield"],
 }
+# A percentage is a tax only when a tax word governs it: "précompte mobilier de 15 %",
+# "imposé à un taux de 33%". Only linking words may stand between the two, so a rate
+# quoted after a tax ("taux net après précompte : 1,5%", "tax-free interest of 2%") stays.
+_TAX_BEFORE_RE = re.compile(
+    r"(?<!avant )(?<!après )(?<!sans )(?<!non )(?<!before )(?<!after )(?<!without )"
+    r"(?<!\bna )(?<!voor )(?<!zonder )"
+    r"(?:précompte|precompte|\bimpos(?!s)\w*|\bimp[ôo]ts?|\btax(?:e|es|ed)?\b|voorheffing|belast(?:ing)?\b)"
+    r"(?:\s+(?:mobilier|professionnel|rate|est|sera|is|s['’]élève|bedraagt|de|du|van|of|à|at|tegen)\b"
+    r"|\s+(?:à un taux|at a rate|tegen een tarief)\b|\s*:)*\s*$")
+_DISCOUNT_AFTER_RE = re.compile(r"\s*(?:de\s+)?(?:réduction|reduction|remise|korting|discount|off\b)")
+_INSURANCE_BEFORE_RE = re.compile(r"assurances?(?:[\s-]vie)?\s+$")
+# An amount in euros, with the sign after it ("50 €") or before it ("€50", "€ 50").
+_NUMERIC_CLAIM_RE = re.compile(
+    r"\d+[.,]?\d*\s?%|\d+[.,]?\d*\s?(?:eur|€)|(?<!\w)(?:eur|€)\s?\d[\d.,]*", re.I)
 _LOYALTY_REFERRAL_TERMS = [
     "refer a friend", "invite a friend", "loyalty", "rewards program",
     "parrainage", "fidelite", "fidélité", "programme de fidelite",
@@ -188,14 +202,18 @@ def _count_urgency_markers(text: str, language: str) -> int:
     Without that check the pages the term list already handled would inflate
     while the ones it missed only caught up, which is a different measure
     rather than a more complete one.
+
+    A term must start a word: "onbeperkt" means unlimited, the opposite of
+    "beperkt". Its end stays open, so "beperkte" and "temporairement" count.
+    "Assurance temporaire" is term life insurance, a product name in menus.
     """
     lowered = text.lower()
     counted_spans: list[tuple[int, int]] = []
     for term in _URGENCY_MARKERS[language]:
-        start = lowered.find(term)
-        while start != -1:
-            counted_spans.append((start, start + len(term)))
-            start = lowered.find(term, start + len(term))
+        for found in re.finditer(r"(?<!\w)" + re.escape(term), lowered):
+            if _INSURANCE_BEFORE_RE.search(lowered[max(0, found.start() - 20): found.start()]):
+                continue
+            counted_spans.append(found.span())
 
     total = len(counted_spans)
     for preposition in _DEADLINE_PREPOSITIONS[language]:
@@ -398,13 +416,28 @@ def _rate(text: str, language: str):
     "100% digital") before any real rate: BNP Paribas Fortis, KBC (x3) and ING
     all extracted rate_value_pct=100.00 that way, which is "100% online", not
     a rate - see docs/decisions.md.
+
+    A tax, a discount, and 100% or more (a share: "emprunter 100% de la valeur")
+    are set aside first. Each keyword then belongs to the percentage nearest to it,
+    and the first rate on the page is returned.
     """
     keywords = [_whole_word(k, plural=True) for k in _RATE_KEYWORDS.get(language, _RATE_KEYWORDS["en"])]
-    for match in re.finditer(r"(\d+[.,]\d+|\d+)\s?%", text):
-        window = text[max(0, match.start() - 40): match.end() + 40].lower()
-        if any(keyword.search(window) for keyword in keywords):
-            return True, float(match.group(1).replace(",", "."))
-    return False, None
+    lowered = text.lower()
+    percentages = [
+        m for m in re.finditer(r"(\d+[.,]\d+|\d+)\s?%", lowered)
+        if float(m.group(1).replace(",", ".")) < 100
+        and not _TAX_BEFORE_RE.search(lowered[max(0, m.start() - 60): m.start()])
+        and not _DISCOUNT_AFTER_RE.match(lowered, m.end())
+    ]
+    rates = []
+    for found in (m for keyword in keywords for m in keyword.finditer(lowered)):
+        def gap(percentage, word=found):
+            return max(percentage.start() - word.end(), word.start() - percentage.end())
+
+        nearest = min(percentages, key=gap, default=None)
+        if nearest is not None and gap(nearest) <= 40:
+            rates.append((nearest.start(), float(nearest.group(1).replace(",", "."))))
+    return (True, min(rates)[1]) if rates else (False, None)
 
 
 def flatten_declarative_shadow_roots(html: str) -> tuple[str, int]:
@@ -489,7 +522,7 @@ def extract(html: str, *, language: str, page_url: str | None = None) -> dict:
         "first_person_plural_band": bands.first_person_plural_band(first_person_plural_count),
         "question_count": text.count("?"),
         "urgency_marker_count": _count_urgency_markers(text, language),
-        "numeric_claim_count": len(re.findall(r"\d+[.,]?\d*\s?%|\d+[.,]?\d*\s?(?:eur|€)", text, flags=re.I)),
+        "numeric_claim_count": len(_NUMERIC_CLAIM_RE.findall(text)),
         # topics & value proposition
         "rate_shown": rate_shown,
         "rate_value_pct": rate_value_pct,

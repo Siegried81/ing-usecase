@@ -97,7 +97,9 @@ def test_peer_and_group_counts_are_derived_not_hardcoded(df, fd):
         n_pages=len(subset), n_banks=4, synthetic=True,
     )
     assert "With 3 peers" in text
-    assert "With 2 bank(s) on one side and 2 on the other" in text
+    # Cohen's d averages pages, so the groups are counted in pages.
+    pages = subset["bank_category"].value_counts()
+    assert f"With {pages['traditional']} page(s) on one side and {pages['challenger']} on the other" in text
 
 
 def test_the_focus_bank_position_matches_the_computed_one(df, fd, report):

@@ -5,24 +5,26 @@ code). Every point traces to a feature and a source page. Each is a hypothesis t
 test, not a cause: the project holds no performance data (PRD 5.2), so nothing
 here says a design choice works better or worse, only that it is different.
 
-Figures: 18 current-account pages, 14 banks, 33 comparable features, captured
+Figures: 18 current-account pages, 14 banks, 32 comparable features, captured
 21 to 23 September 2026. They are read from `outputs/charts.md` and
 `web/public/report.json`. Quote them from there or from a fresh
 `python3 scripts/run_analysis.py --product-family auto` run, not from this file.
 
 ## 1. ING sits with the traditional banks, at the edge
 
-ING scores **0.41** on the traditional (0) to challenger (1) axis, the most
+ING scores **0.40** on the traditional (0) to challenger (1) axis, the most
 challenger-like of the ten traditional banks. Keytrade, the closest challenger,
-is at 0.52. The nearest banks in feature space are Belfius, VDK and BNP Paribas
-Fortis. The two groups do not overlap, so the axis separates them.
+is at 0.55. The nearest banks in feature space are Belfius (6.17), VDK (6.99) and
+bunq (7.07). The last two are too close to rank, and bunq is a challenger. The two
+groups do not overlap, so the axis separates them.
 
 ## 2. The most urgency and persuasion in the set
 
 | Feature | ING | Peer mean | Gap |
 | --- | --- | --- | --- |
-| `urgency_marker_count` | 4.00 | 0.64 | +3.69 SD |
+| `urgency_marker_count` | 4.00 | 0.56 | +4.14 SD |
 | `persuasion_lever_count` | 5.00 | 1.67 | +3.68 SD |
+| `numeric_claim_count` | 25.33 | 12.56 | +1.61 SD |
 | `fast_digital_onboarding_claim` | 0.67 | 0.15 | +1.42 SD |
 | `page_height_px` | 11,149 | 6,412 | +1.42 SD |
 | `background_luminance` | 0.55 | 0.34 | +1.40 SD |
@@ -37,7 +39,8 @@ the peers. The challengers are darkest (bunq 0.04, Revolut 0.09).
 
 ## 3. Traditional banks and challengers argue differently
 
-Cohen's d is used to rank features, not as a test (10 against 4 banks):
+Cohen's d is used to rank features, not as a test. It compares 14 traditional pages
+with 4 challenger pages, so ING and KBC, with three pages each, weigh more:
 
 - Page brightness: traditional 0.43, challenger 0.17 (d = -2.36).
 - Shows a rate: 0% against 50% (d = +2.00).
@@ -73,8 +76,9 @@ Revolut, N26 and bunq. This is search interest, not campaign performance.
   (every bank falls in the same word-count band, and the animation feature is
   withdrawn), and "ING no longer places text next to picture" is not supported
   ("beside" is still its most common layout).
-- `cta_count`, `cta_contrast_ratio`, `has_animation`, `animated_asset_count`
-  and `has_comparison_table` are withdrawn (see `docs/decisions.md`). Do not quote them.
+- `cta_count`, `cta_contrast_ratio`, `has_animation`, `animated_asset_count`,
+  `has_comparison_table`, `people_present`, `dominant_image_type` and
+  `imagery_register` are withdrawn (see `docs/decisions.md`). Do not quote them.
 - The point to take into the room: ING's page stacks urgency, persuasion, digital
   and cross-sell signals that rarely travel together, with no trust signals. Is
   that a deliberate repositioning, or several separate choices that added up?

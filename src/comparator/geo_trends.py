@@ -13,7 +13,7 @@ See requirements-geo.txt; CI does not install it, so every test here either
 mocks pytrends or skips when it is not installed.
 
 Degrades gracefully like every other optional data source in this project
-(reputation.py, market_context.py): a rate limit, timeout or missing pytrends
+(reputation.py): a rate limit, timeout or missing pytrends
 install never crashes the run, and returns None rather than a fabricated
 number. pytrends is also unofficial and rate-limits aggressively when hit
 back to back, hence the pause between banks in build_geo_dashboard().

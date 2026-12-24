@@ -44,8 +44,6 @@
       },
       "imagery": {
         "image_count": 11.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.023
       },
       "layout": {
@@ -60,7 +58,7 @@
         "readability_band": "very_hard",
         "formality_score": 2.0,
         "second_person_ratio": 0.746,
-        "urgency_markers": 2.0
+        "urgency_markers": 1.0
       },
       "value_proposition": {
         "primary_product": "La Formule Silver / Gold / Green",
@@ -85,7 +83,7 @@
       "signature": [
         [
           "numeric_claim_count",
-          2.502043729730142
+          2.345078841348386
         ],
         [
           "background_luminance",
@@ -123,8 +121,6 @@
       },
       "imagery": {
         "image_count": 18.0,
-        "dominant_image_type": "illustration",
-        "people_present": 1.0,
         "image_area_share": 0.149
       },
       "layout": {
@@ -200,8 +196,6 @@
       },
       "imagery": {
         "image_count": 16.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.109
       },
       "layout": {
@@ -278,8 +272,6 @@
       },
       "imagery": {
         "image_count": 17.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.104
       },
       "layout": {
@@ -359,8 +351,6 @@
       },
       "imagery": {
         "image_count": 13.0,
-        "dominant_image_type": "illustration",
-        "people_present": 0.0,
         "image_area_share": 0.167
       },
       "layout": {
@@ -405,16 +395,16 @@
       ],
       "signature": [
         [
-          "people_present",
-          -3.6055512754639896
-        ],
-        [
           "formality_score",
           -2.8460498941515415
         ],
         [
           "rate_shown",
           2.4494897427831783
+        ],
+        [
+          "page_height_px",
+          2.4365258958555773
         ]
       ]
     },
@@ -442,8 +432,6 @@
       },
       "imagery": {
         "image_count": 12.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.046
       },
       "layout": {
@@ -517,8 +505,6 @@
       },
       "imagery": {
         "image_count": 72.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.002
       },
       "layout": {
@@ -594,8 +580,6 @@
       },
       "imagery": {
         "image_count": 15.0,
-        "dominant_image_type": "illustration",
-        "people_present": 1.0,
         "image_area_share": 0.322
       },
       "layout": {
@@ -672,8 +656,6 @@
       },
       "imagery": {
         "image_count": 33.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.12366666666666666
       },
       "layout": {
@@ -725,15 +707,15 @@
       "signature": [
         [
           "urgency_marker_count",
-          2.531903272254352
+          2.6735910629665343
         ],
         [
           "persuasion_lever_count",
           2.528206985149345
         ],
         [
-          "fast_digital_onboarding_claim",
-          1.2803687993289599
+          "numeric_claim_count",
+          1.4242064182823124
         ]
       ]
     },
@@ -762,8 +744,6 @@
       },
       "imagery": {
         "image_count": 8.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.042333333333333334
       },
       "layout": {
@@ -842,8 +822,6 @@
       },
       "imagery": {
         "image_count": 21.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.26
       },
       "layout": {
@@ -895,7 +873,7 @@
         ],
         [
           "numeric_claim_count",
-          -1.4309934313895196
+          -1.49856257666653
         ]
       ]
     },
@@ -922,8 +900,6 @@
       },
       "imagery": {
         "image_count": 29.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.587
       },
       "layout": {
@@ -1000,8 +976,6 @@
       },
       "imagery": {
         "image_count": 10.0,
-        "dominant_image_type": "render_3d",
-        "people_present": 1.0,
         "image_area_share": 0.243
       },
       "layout": {
@@ -1091,8 +1065,6 @@
       },
       "imagery": {
         "image_count": 5.0,
-        "dominant_image_type": "photo",
-        "people_present": 1.0,
         "image_area_share": 0.114
       },
       "layout": {
@@ -1139,8 +1111,8 @@
           1.2547140330712392
         ],
         [
-          "numeric_claim_count",
-          -1.1851786088195408
+          "aida_attention",
+          0.9282791216329142
         ]
       ]
     }

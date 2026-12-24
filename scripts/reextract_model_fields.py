@@ -13,7 +13,7 @@ NOTE: every re-run makes a fresh LLM call, so it is NOT a no-op on rows that
 already have values - re-running this after the 19/09 backfill measurably
 changed personas/cross-sell/imagery on several rows (LLM non-determinism).
 Don't run this again just to fix an unrelated deterministic field - see
-scripts/fix_rate_fields.py for that (no LLM call, touches only two columns).
+scripts/rederive_scraper_fields.py for that (no LLM call).
 
 WHY THIS NEEDS NO NEW COMPLIANCE CHECK: `compliance.py::assert_can_fetch()`
 gates a FETCH of a bank's site, and there is none here - the page was already

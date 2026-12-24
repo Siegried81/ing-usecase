@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 """Re-derive the text-measured scraper columns from the stored HTML snapshots.
 
-Several scraper rules changed how they read a page: a bare "-" or "'" is no
-longer a word (word_count and everything computed from it), a nested disclaimer
-block is counted once, a page with no <section>/<article> has 0 sections instead
-of a missing value, and rate / deadline keywords must be whole words. This
-re-measures the affected columns with the capture's own parser, from the
-snapshot already on disk, so every row is measured with the same rule.
+Run it after a rule changes in scraper.py. It re-measures the columns below with
+the capture's own parser, from the snapshot already on disk, so every row is
+measured with the same rule. No LLM call, so the model's labels are not re-rolled.
 
-WHY THIS NEEDS NO COMPLIANCE CHECK: same reasoning as rederive_urgency_markers.py.
+WHY THIS NEEDS NO COMPLIANCE CHECK:
 It re-reads a snapshot_html_path already on disk and makes no fetch, so
 assert_can_fetch() does not apply. Rows whose snapshot is missing are left as
 they are; no number is invented for a page that cannot be re-measured.
 
     python3 scripts/rederive_scraper_fields.py --dataset data/processed/campaigns.csv \
-        --dataset data/processed/campaigns_scored.csv --dataset data/processed/real_captures.csv
+        --dataset data/processed/campaigns_scored.csv
 """
 
 from __future__ import annotations
@@ -36,6 +33,7 @@ COLUMNS = (
     "urgency_marker_count", "rate_shown", "rate_value_pct",
     "disclaimer_present", "disclaimer_word_share", "disclaimer_word_share_band",
     "text_to_image_ratio", "text_to_image_ratio_band", "section_count",
+    "numeric_claim_count", "cta_count", "cta_above_fold",
 )
 
 

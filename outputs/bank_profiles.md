@@ -14,8 +14,6 @@
 | accent locations | icons, buttons, text |
 | background luminance | 0.61 |
 | image count | 11 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.02 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -26,7 +24,7 @@
 | readability band | very_hard |
 | formality score | 2 |
 | second person ratio | 0.75 |
-| urgency markers | 2 |
+| urgency markers | 1 |
 | primary product | La Formule Silver / Gold / Green |
 | rate shown | no |
 | rate prominence | absent |
@@ -37,7 +35,7 @@
 | lever count | 1 |
 | personas | mass_market 100% |
 
-**Signature:** numeric claim count well above the market average (+2.5 SD); background luminance well above the market average (+1.7 SD); aida desire well below the market average (-1.3 SD).
+**Signature:** numeric claim count well above the market average (+2.3 SD); background luminance well above the market average (+1.7 SD); aida desire well below the market average (-1.3 SD).
 
 ### belfius  (traditional)
 
@@ -51,8 +49,6 @@
 | accent locations | text, buttons, imagery, icons, background |
 | background luminance | 0.33 |
 | image count | 18 |
-| dominant image type | illustration |
-| people present | yes (all pages) |
 | image area share | 0.15 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -88,8 +84,6 @@
 | accent locations | buttons, text, background |
 | background luminance | 0.3 |
 | image count | 16 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.11 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -125,8 +119,6 @@
 | accent locations | buttons, imagery, text |
 | background luminance | 0.47 |
 | image count | 17 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.1 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -162,8 +154,6 @@
 | accent locations | imagery, background |
 | background luminance | 0.04 |
 | image count | 13 |
-| dominant image type | illustration |
-| people present | no |
 | image area share | 0.17 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -185,7 +175,7 @@
 | lever count | 3 |
 | personas | mass_market 100%, expat 100% |
 
-**Signature:** people present well below the market average (-3.6 SD); formality score well below the market average (-2.8 SD); rate shown well above the market average (+2.4 SD).
+**Signature:** formality score well below the market average (-2.8 SD); rate shown well above the market average (+2.4 SD); page height px well above the market average (+2.4 SD).
 
 ### cbc  (traditional)
 
@@ -199,8 +189,6 @@
 | accent locations | background, text, buttons |
 | background luminance | 0.36 |
 | image count | 12 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.05 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -236,8 +224,6 @@
 | accent locations | icons |
 | background luminance | 0.44 |
 | image count | 72 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -273,8 +259,6 @@
 | accent locations | buttons, imagery, text |
 | background luminance | 0.52 |
 | image count | 15 |
-| dominant image type | illustration |
-| people present | yes (all pages) |
 | image area share | 0.32 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -310,8 +294,6 @@
 | accent locations | buttons, imagery, icons, text |
 | background luminance | 0.55 |
 | image count | 33 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.12 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -333,7 +315,7 @@
 | lever count | 5 |
 | personas | mass_market 67%, student 33%, expat 33% |
 
-**Signature:** urgency marker count well above the market average (+2.5 SD); persuasion lever count well above the market average (+2.5 SD); fast digital onboarding claim well above the market average (+1.3 SD).
+**Signature:** urgency marker count well above the market average (+2.7 SD); persuasion lever count well above the market average (+2.5 SD); numeric claim count well above the market average (+1.4 SD).
 
 ### kbc  (traditional)
 
@@ -347,8 +329,6 @@
 | accent locations | imagery, buttons, icons, text |
 | background luminance | 0.35 |
 | image count | 8 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.04 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -384,8 +364,6 @@
 | accent locations | buttons, imagery, background, icons, text |
 | background luminance | 0.27 |
 | image count | 21 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.26 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -407,7 +385,7 @@
 | lever count | 1 |
 | personas | mass_market 100%, investor 100% |
 
-**Signature:** disclaimer present well below the market average (-1.9 SD); hidden conditions behind free claim well above the market average (+1.8 SD); numeric claim count well below the market average (-1.4 SD).
+**Signature:** disclaimer present well below the market average (-1.9 SD); hidden conditions behind free claim well above the market average (+1.8 SD); numeric claim count well below the market average (-1.5 SD).
 
 ### n26  (challenger)
 
@@ -421,8 +399,6 @@
 | accent locations | background, imagery |
 | background luminance | 0.27 |
 | image count | 29 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.59 |
 | archetype | split_columns |
 | hero image | yes (all pages) |
@@ -458,8 +434,6 @@
 | accent locations | background, imagery, buttons |
 | background luminance | 0.09 |
 | image count | 10 |
-| dominant image type | render_3d |
-| people present | yes (all pages) |
 | image area share | 0.24 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -495,8 +469,6 @@
 | accent locations | buttons, background |
 | background luminance | 0.33 |
 | image count | 5 |
-| dominant image type | photo |
-| people present | yes (all pages) |
 | image area share | 0.11 |
 | archetype | hero_stacked |
 | hero image | yes (all pages) |
@@ -518,4 +490,4 @@
 | lever count | 1 |
 | personas | student 100% |
 
-**Signature:** aida desire well below the market average (-1.3 SD); youth student targeting well above the market average (+1.3 SD); numeric claim count well below the market average (-1.2 SD).
+**Signature:** aida desire well below the market average (-1.3 SD); youth student targeting well above the market average (+1.3 SD); aida attention well above the market average (+0.9 SD).

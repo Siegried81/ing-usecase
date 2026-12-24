@@ -21,6 +21,7 @@ from comparator.analysis import (  # noqa: E402
     check_deck_claims,
     cluster_banks,
     comparable_features,
+    comparison_matrix,
     ing_vs_peers,
     insight_candidates,
     language_excluded_features,  # Audit fix, comparability enforcement
@@ -646,7 +647,7 @@ def test_category_comparison_breaks_effect_size_ties_by_feature_name(df, fd):
     top 10, so an arbitrary tie order decides which feature is published at all.
     Six boolean features are given identical values, hence an exact tie."""
     tied = sorted(["senior_preretirement_targeting", "rate_shown", "aida_interest",
-                   "people_present", "hero_image_present", "first_time_investor_targeting"])
+                   "cta_above_fold", "hero_image_present", "first_time_investor_targeting"])
     frame = df.copy()
     source = frame[tied[0]]
     for name in tied:
@@ -669,3 +670,33 @@ def test_profile_signature_breaks_ties_by_feature_name(monkeypatch, fd):
     monkeypatch.setattr(profiles, "standardise", lambda frame: frame)
     out = profiles._distinctive("bank_x", pd.DataFrame(), fd, n=3)
     assert [name for name, _ in out] == ["aida_interest", "hero_image_present", "people_present"]
+
+
+def test_imagery_labels_guessed_from_text_reach_no_comparison(df, fd):
+    from comparator.profiles import build_profile
+
+    guessed = {"people_present", "dominant_image_type", "imagery_register"}
+    assert not guessed & set(comparison_matrix(df, fd, include_categorical=True).columns)
+    assert not guessed & set(build_profile(df, df["bank"].iloc[0], fd)["imagery"])
+
+
+def test_a_rate_the_regex_and_the_model_disagree_on_is_flagged(df, fd):
+    from comparator.schema import validate
+
+    row = df.head(1).assign(rate_shown=True, rate_framing="not_shown")
+    assert any("rate_framing" in w for w in validate(row, fd).warnings)
+    assert not any("rate_framing" in w for w in validate(row.assign(rate_shown=False), fd).warnings)
+
+
+def test_the_label_stability_note_covers_only_the_measured_pages(df, fd):
+    from comparator.limitations import assess
+
+    def noted(**columns):
+        frame = df.assign(**{"data_source": "real", "product_family": "current_account_pack",
+                             "captured_at": "2026-09-21T10:00:00+00:00", **columns})
+        return "changes its mind" in " ".join(assess(frame, fd)["standing"])
+
+    assert noted()
+    assert not noted(data_source="synthetic_fixture")
+    assert not noted(product_family="mortgage")
+    assert not noted(captured_at="2027-01-05T10:00:00+00:00")

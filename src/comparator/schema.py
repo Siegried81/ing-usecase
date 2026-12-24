@@ -298,6 +298,19 @@ def validate(df: pd.DataFrame, fd: FeatureDictionary, *, tier: str = "core") -> 
                 "banks on the pinned model, or report it as a limitation (D-09, NFR-02)."
             )
 
+    # --- two readings of the same question -----------------------------------
+    # rate_shown comes from a regex, rate_framing from the model. Where they
+    # disagree one of them misread the page, and only a person can say which.
+    if {"rate_shown", "rate_framing"} <= set(df.columns):
+        judged = df.dropna(subset=["rate_shown", "rate_framing"])
+        clash = judged[judged["rate_shown"].astype(bool) != (judged["rate_framing"] != "not_shown")]
+        if not clash.empty:
+            names = clash["page_id"].tolist() if "page_id" in clash.columns else []
+            report.warnings.append(
+                f"{len(clash)} page(s) where the regex (rate_shown) and the model (rate_framing) "
+                f"disagree on whether a rate is shown: {names[:3]}{' ...' if len(names) > 3 else ''}"
+            )
+
     # --- coverage: same features attempted for every bank (DR-07) -------------
     if "bank" in df.columns:
         core_feats = [f.name for f in fd.select(tier="core") if f.name in df.columns]

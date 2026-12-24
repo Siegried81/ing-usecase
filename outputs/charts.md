@@ -8,7 +8,7 @@ Companion to the figures in this folder. Each section says what the chart is act
 
 ## Why the charts use fewer features than the dictionary has
 
-The dictionary defines 104 features. The comparisons here use **33**. Nothing is thrown away quietly. This is the whole reduction:
+The dictionary defines 104 features. The comparisons here use **32**. Nothing is thrown away quietly. This is the whole reduction:
 
 ```
 104 features in the dictionary
@@ -16,13 +16,13 @@ The dictionary defines 104 features. The comparisons here use **33**. Nothing is
   -  4  free text / identifiers    no two pages share them
   -  8  within_language, mixed languages present not comparable across languages (comparability in the dictionary)
   -  1  within_capture_window, >1 capture date rates move - valid for the capture date only (DR-05)
-  -  5  withdrawn, measurement not the page the rule does not reproduce what the feature claims to measure
-  - 27  categorical / list         not encoded - see note below
+  -  8  withdrawn, measurement not the page the rule does not reproduce what the feature claims to measure
+  - 25  categorical / list         not encoded - see note below
   -  8  no variation across banks  identical everywhere, carries no signal
-  = 33  features used in this comparison
+  = 32  features used in this comparison
 ```
 
-**The line worth arguing about is the 27 categorical and list features.** They are not free text and not redundant: things like `benefit_framing`, `fab_level`, `layout_archetype`, `dominant_image_type`, `persuasion_levers`, and seven of the banking-domain dimensions. A euclidean distance cannot take a raw category, so they sit out of every distance and positioning calculation today.
+**The line worth arguing about is the 25 categorical and list features.** They are not free text and not redundant: things like `benefit_framing`, `fab_level`, `layout_archetype`, `persuasion_levers`, and seven of the banking-domain dimensions. A euclidean distance cannot take a raw category, so they sit out of every distance and positioning calculation today.
 
 They *can* be included (`include_categorical=True`), one-hot encoded with each feature's indicators scaled by 1/√k so a 5-value category does not silently outweigh five numbers. It is off by default because switching it on moves every number in the analysis, which is a team decision rather than a default.
 
@@ -38,26 +38,26 @@ They *can* be included (`include_categorical=True`), one-hot encoded with each f
 
 **How to read it.** Left is traditional, right is challenger. Colour carries the bank's declared category, so a dot far from its own colour's cluster is the interesting case. ING is ringed and bold.
 
-**What this run shows.** ING scores **0.41** (traditional, but leaning towards the challengers). Computed over 33 features.
+**What this run shows.** ING scores **0.40** (traditional, but leaning towards the challengers). Computed over 32 features.
 
-The two groups do not overlap: the most challenger-like incumbent sits at 0.41 and the most traditional challenger at 0.52, a gap of 0.12. That separation is what makes the axis meaningful: if the groups interleaved, the projection would be measuring noise.
+The two groups do not overlap: the most challenger-like incumbent sits at 0.40 and the most traditional challenger at 0.55, a gap of 0.15. That separation is what makes the axis meaningful: if the groups interleaved, the projection would be measuring noise.
 
 | Bank | Category | Position |
 | --- | --- | --- |
-| argenta | traditional | -0.28 |
+| argenta | traditional | -0.29 |
 | cbc | traditional | -0.27 |
 | beobank | traditional | -0.17 |
 | bnp_paribas_fortis | traditional | -0.15 |
-| crelan | traditional | -0.14 |
+| crelan | traditional | -0.13 |
+| vdk | traditional | 0.03 |
 | kbc | traditional | 0.03 |
-| vdk | traditional | 0.04 |
-| hellobank | traditional | 0.19 |
-| belfius | traditional | 0.33 |
-| ing **(focus)** | traditional | 0.41 |
-| keytrade | challenger | 0.52 |
-| n26 | challenger | 0.98 |
-| bunq | challenger | 1.15 |
-| revolut | challenger | 1.35 |
+| hellobank | traditional | 0.21 |
+| belfius | traditional | 0.34 |
+| ing **(focus)** | traditional | 0.40 |
+| keytrade | challenger | 0.55 |
+| n26 | challenger | 1.01 |
+| bunq | challenger | 1.05 |
+| revolut | challenger | 1.39 |
 
 **What it cannot tell you.** The axis is defined by the banks in this dataset. Add or remove a bank and the centroids move, so a score is a position *within this sample*, not an absolute coordinate. It also says nothing about which end is better.
 
@@ -73,18 +73,18 @@ The two groups do not overlap: the most challenger-like incumbent sits at 0.41 a
 
 **A gap is not a fault.** Being 2 SD from the peer mean might be a deliberate brand choice or a weakness. The chart finds where to look; deciding which is a judgement call that belongs in the business narrative.
 
-**What this run shows.** The largest gap is **urgency marker count** at +3.7 SD (ing 4.00 against a peer mean of 0.64).
+**What this run shows.** The largest gap is **urgency marker count** at +4.1 SD (ing 4.00 against a peer mean of 0.56).
 
 | Feature | Dimension | ing | Peer mean | Gap (SD) |
 | --- | --- | --- | --- | --- |
-| urgency_marker_count | tone_messaging | 4.00 | 0.64 | 3.69 |
+| urgency_marker_count | tone_messaging | 4.00 | 0.56 | 4.14 |
 | persuasion_lever_count | marketing_principles | 5.00 | 1.67 | 3.68 |
+| numeric_claim_count | tone_messaging | 25.33 | 12.56 | 1.61 |
 | fast_digital_onboarding_claim | banking_domain | 0.67 | 0.15 | 1.42 |
 | page_height_px | layout_structure | 11,149 | 6,412 | 1.42 |
 | background_luminance | colours_design | 0.55 | 0.34 | 1.40 |
 | value_prop_clarity | topics_value_prop | 5.00 | 3.97 | 1.36 |
 | hidden_conditions_behind_free_claim | banking_domain | 0.67 | 0.23 | 1.03 |
-| mobile_first_design_signal | layout_structure | 1.00 | 0.56 | 0.91 |
 
 **What it cannot tell you.** With 13 peers the standard deviation is estimated from a handful of values, so a large gap on a feature where peers happen to agree closely is easy to overstate. Read the raw values in the table, not only the SD.
 
@@ -98,7 +98,7 @@ The two groups do not overlap: the most challenger-like incumbent sits at 0.41 a
 
 **How to read it.** Bars right are higher at challengers, bars left are higher at traditional banks. The label on each bar gives the two raw group means, so the effect size never has to be taken on trust. Order is by size of separation.
 
-**This is descriptive, not a significance test.** Cohen's d is being used here purely as a *ranking device* for which features separate the groups most. With 10 bank(s) on one side and 4 on the other, no p-value would be meaningful, and none is computed anywhere in this project (PRD risk R-03).
+**This is descriptive, not a significance test.** Cohen's d is being used here purely as a *ranking device* for which features separate the groups most. With 14 page(s) on one side and 4 on the other, no p-value would be meaningful, and none is computed anywhere in this project (PRD risk R-03).
 
 **What this run shows.** The sharpest separator is **background luminance** (traditional 0.43 vs challenger 0.17, d = -2.36).
 
@@ -111,7 +111,7 @@ The two groups do not overlap: the most challenger-like incumbent sits at 0.41 a
 | total_image_area_ratio | 0.10 | 0.31 | 1.99 |
 | hero_image_area_ratio | 0.25 | 0.62 | 1.49 |
 | question_count | 20.71 | 5.75 | -1.44 |
-| disclaimer_present | 0.93 | 0.50 | -1.23 |
+| numeric_claim_count | 17.21 | 7.25 | -1.26 |
 
 **What it cannot tell you.** A feature can separate the groups perfectly and still be irrelevant: the split is by business model, so anything that correlates with being a digital-first bank will show up here whether or not it is a communication choice.
 
@@ -127,7 +127,7 @@ The two groups do not overlap: the most challenger-like incumbent sits at 0.41 a
 
 **Why a single hue.** Distance is a magnitude, not an identity: a categorical palette here would imply the banks are categories of distance, which they are not.
 
-**What this run shows.** The banks closest to ING are **belfius** (6.0), **vdk** (6.9), **bnp_paribas_fortis** (7.2).
+**What this run shows.** The banks closest to ING are **belfius** (6.2), **vdk** (7.0), **bunq** (7.1).
 
 | Cluster | Banks |
 | --- | --- |

@@ -76,12 +76,18 @@ FREE_TEXT_FEATURES = {"meta_title", "primary_product", "dominant_colour_hex", "r
 # times on N26's page, "metal" 19). The split it produced, 0.57 of traditional
 # pages against 0.00 of challenger pages at d = -1.23, is a difference in HTML
 # authoring style reported as a difference in strategy.
+# people_present / dominant_image_type / imagery_register: the labelling model
+# receives the page text and an image count, never an image, so its answer is a
+# guess from the copy. It said people were present on 45 of 51 pages.
 CAPTURE_INVALID_FEATURES = {
     "cta_count",
     "cta_contrast_ratio",
     "has_animation",
     "animated_asset_count",
     "has_comparison_table",
+    "people_present",
+    "dominant_image_type",
+    "imagery_register",
 }
 
 
@@ -171,8 +177,8 @@ def capture_window_excluded_features(fd: FeatureDictionary, df: pd.DataFrame) ->
 def encodable_categoricals(fd: FeatureDictionary, df: pd.DataFrame) -> list[str]:
     """Categorical and list features that carry real signal and could be encoded.
 
-    Excludes provenance, free text, and bands already represented by their raw
-    number. What is left is genuinely informative and currently unused - see
+    Excludes provenance, free text, withdrawn features, and bands already
+    represented by their raw number. What is left is genuinely informative and currently unused - see
     feature_accounting().
     """
     redundant = set(band_redundant_features(fd, df))
@@ -180,7 +186,7 @@ def encodable_categoricals(fd: FeatureDictionary, df: pd.DataFrame) -> list[str]
     for f in fd.features:
         if f.dimension in PROVENANCE or f.name not in df.columns:
             continue
-        if f.name in FREE_TEXT_FEATURES or f.name in redundant:
+        if f.name in FREE_TEXT_FEATURES or f.name in redundant or f.name in CAPTURE_INVALID_FEATURES:
             continue
         if f.is_categorical or f.is_list:
             out.append(f.name)
