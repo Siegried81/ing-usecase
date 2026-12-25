@@ -195,3 +195,12 @@ def test_a_refused_region_call_keeps_the_earlier_reading(tmp_path):
     assert geo_script.merge_with_earlier(fresh, out) == {
         "ing": {"Wallonie": 98}, "kbc": {"Wallonie": 20}, "n26": None}
     assert geo_script.merge_with_earlier(fresh, tmp_path / "none.json") == fresh
+    out.write_text('{"ing": {"Wal', encoding="utf-8")
+    assert geo_script.merge_with_earlier(fresh, out) == fresh
+
+
+def test_a_damaged_optional_file_is_left_out_of_the_export(tmp_path):
+    damaged = tmp_path / "reputation.json"
+    damaged.write_text('{"available": true, "ba', encoding="utf-8")
+    assert export_web_report.read_optional_json(damaged) is None
+    assert export_web_report.read_optional_json(tmp_path / "absent.json") is None

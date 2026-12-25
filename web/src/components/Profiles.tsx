@@ -138,8 +138,12 @@ function ProfileTable({ title, rows }: { title: string; rows: Record<string, unk
   );
 }
 
-/** Bank means carry fifteen decimals; the screen shows three, or none from 100 up. */
-const rounded = (n: number) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 1000) / 1000);
+/** Bank means carry fifteen decimals; the screen shows three, or none from 100 up. A
+ * value too small for three keeps its first digit, so it never reads as zero. */
+const rounded = (n: number) => {
+  if (Math.abs(n) >= 100) return Math.round(n);
+  return Math.round(n * 1000) / 1000 || Number(n.toPrecision(1));
+};
 
 function KeyValue({ rows }: { rows: [string, unknown][] }) {
   if (rows.length === 0) return <div className="muted-note">No data.</div>;

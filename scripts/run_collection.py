@@ -16,8 +16,10 @@ files alone. A url already in --out keeps
 its page_id, so reordering the targets file never moves an id, a snapshot
 file or a human score onto another page. --out is read before any page
 is scraped, so an unreadable file stops the run before the work, not after.
-The file is written to a temporary path and then renamed, so a crash
-mid-write never leaves a truncated dataset.
+The file is written after every accepted page, so a run that stops half way
+keeps its finished pages and no row points to another run's snapshot. It goes to
+a temporary path and is then renamed, so a crash mid-write never leaves a
+truncated dataset.
 
 Usage:
     python3 scripts/run_collection.py --config scripts/collection_targets.yaml
@@ -300,11 +302,16 @@ def merge_with_existing(df, old):
 
     if old is None:
         return df
-    kept = old[~old["url"].isin(df["url"])]
-    if len(kept):
-        logger.warning("%d row(s) kept from earlier runs, with their own captured_at: %s",
-                       len(kept), ", ".join(kept["page_id"]))
-    return pd.concat([kept, df], ignore_index=True)
+    return pd.concat([old[~old["url"].isin(df["url"])], df], ignore_index=True)
+
+
+def save(rows: list[dict], old, out: Path, fd):
+    """Write this run's rows merged into --out, and return the merged dataset."""
+    import pandas as pd
+
+    df = merge_with_existing(pd.DataFrame(rows), old)
+    write_dataset(df, out.with_name(out.name + ".tmp"), fd).replace(out)
+    return df
 
 
 def main() -> None:
@@ -346,14 +353,16 @@ def main() -> None:
                           earlier=earlier.get(target["url"]))
         if row:
             rows.append(row)
+            df = save(rows, old, out, fd)
 
     if not rows:
         logger.error("nothing collected - nothing written")
         sys.exit(1)
 
-    import pandas as pd
-
-    df = merge_with_existing(pd.DataFrame(rows), old)
+    kept = df["page_id"].iloc[: len(df) - len(rows)]
+    if len(kept):
+        logger.warning("%d row(s) kept from earlier runs, with their own captured_at: %s",
+                       len(kept), ", ".join(kept))
     # Validate WITHOUT raising here - a static_fetch run is expected to be
     # missing the headless-render-only fields (page_height_px,
     # total_image_area_ratio, ...), so a strict core-tier validation fails by
@@ -361,9 +370,7 @@ def main() -> None:
     # what is still missing rather than a stack trace.
     report = validate(df, fd, tier="core")
     print(report.render())
-    tmp = write_dataset(df, out.with_name(out.name + ".tmp"), fd)
-    path = tmp.replace(out)
-    logger.info("wrote %d row(s) (%d from this run) -> %s", len(df), len(rows), path)
+    logger.info("wrote %d row(s) (%d from this run) -> %s", len(df), len(rows), out)
     if not report.ok:
         logger.warning(
             "dataset does NOT pass strict core validation yet - expected until headless "

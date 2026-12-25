@@ -184,13 +184,13 @@ def _fetch_for_language(provider: str, query: str, api_key: str, language: str,
     The URL stays alongside the title (both APIs already return it) so a notable
     headline can link back to its source.
     """
+    start = (date.today() - timedelta(days=RECENT_DAYS)).isoformat()
     try:
         if provider == "newsapi.ai":
             # Relevance, not date: Event Registry matches the whole article, so
             # "ING" sorted by date returned mostly stories that merely mention
             # it, while by relevance it returns the ones ABOUT ING (4 -> 17
             # title matches in a measured probe). dateStart keeps it recent.
-            start = (date.today() - timedelta(days=RECENT_DAYS)).isoformat()
             response = requests.post(
                 NEWSAPI_AI_URL,
                 json={"action": "getArticles", "keyword": query, "lang": language,
@@ -215,7 +215,10 @@ def _fetch_for_language(provider: str, query: str, api_key: str, language: str,
                 timeout=timeout,
             )
             response.raise_for_status()
-            articles = response.json().get("articles", [])
+            # How far back it goes depends on the plan, and a free plan refuses a `from`
+            # older than a month, so the window is applied to the answer.
+            articles = [a for a in response.json().get("articles", [])
+                        if not isinstance(a, dict) or (a.get("publishedAt") or start)[:10] >= start]
     except requests.HTTPError as exc:
         # A failed request and a genuine zero-result response both return []
         # here, which bank_snapshot()'s caller cannot tell apart: a rejected

@@ -631,12 +631,13 @@ def category_comparison(
             continue
         pooled = np.sqrt(((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2))
         difference = b.mean() - a.mean()
-        if pooled > 1e-9:
-            d = difference / pooled
+        # No spread inside either group: d is infinite when the means differ. The cap
+        # stands in for it (0 would say "no difference") and the sort puts it first.
+        perfect_split = pooled <= 1e-9 and abs(difference) > 1e-9
+        if perfect_split:
+            d = float(np.sign(difference)) * MAX_PLAUSIBLE_SD
         else:
-            # No spread inside either group: d is infinite when the means differ. The
-            # cap ranks a perfect split first; 0 would say there is no difference.
-            d = float(np.sign(difference)) * MAX_PLAUSIBLE_SD if abs(difference) > 1e-9 else 0.0
+            d = difference / pooled if pooled > 1e-9 else 0.0
         rows.append(
             {
                 "feature": feature,
@@ -647,6 +648,7 @@ def category_comparison(
                 "effect_size_d": d,
                 "n_traditional": len(a),
                 "n_challenger": len(b),
+                "_perfect": perfect_split,
             }
         )
 
@@ -659,8 +661,8 @@ def category_comparison(
     # unstable quicksort, so which tied feature makes the cut could change
     # between runs on the same data. Ties are broken by feature name instead.
     out["_abs_d"] = out["effect_size_d"].abs()
-    out = out.sort_values(["_abs_d", "feature"], ascending=[False, True], kind="mergesort")
-    return out.drop(columns="_abs_d").reset_index(drop=True)
+    out = out.sort_values(["_perfect", "_abs_d", "feature"], ascending=[False, False, True], kind="mergesort")
+    return out.drop(columns=["_perfect", "_abs_d"]).reset_index(drop=True)
 
 
 @dataclass
@@ -1039,7 +1041,7 @@ def insight_candidates(
         if rows.empty or "page_id" not in rows.columns:
             return []
         ascending = direction == "below peers"
-        return rows.sort_values(feature, ascending=ascending, kind="stable")["page_id"].head(2).tolist()
+        return rows.sort_values(feature, ascending=ascending, kind="stable")["page_id"].dropna().head(2).tolist()
 
     candidates["example_page_ids"] = [
         example_pages(row["feature"], row["direction"]) for _, row in candidates.iterrows()

@@ -668,8 +668,8 @@ def page_reputation(df: pd.DataFrame | None, profiles: dict) -> None:  # noqa: A
     # returned (docs/pipeline.md). A failed request leaves the bank null and
     # names the reason under "failures"; only a fully answered query reads 0.
     failures = data.get("failures") or {}
-    if data.get("fetched_on"):
-        st.caption(f"News read on {data['fetched_on']}, over the 90 days before.")
+    st.caption(f"News read on {data['fetched_on']}, over the 90 days before." if data.get("fetched_on")
+               else "The date of this news reading is unknown.")
     st.caption(
         "A headline count of 0 means every request was answered and nothing "
         "matched in the window - it is not evidence that a bank is absent from the news."

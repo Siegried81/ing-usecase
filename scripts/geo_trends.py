@@ -25,7 +25,11 @@ def merge_with_earlier(results: dict, out: Path) -> dict:
     Each bank is scaled on its own peak, so two banks from different runs mix safely.
     A refused call returns None, and writing it would lose the last good reading.
     """
-    earlier = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
+    try:
+        earlier = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
+    except ValueError as exc:
+        print(f"  {out} is unreadable, nothing to keep from it: {exc}")
+        earlier = {}
     kept = [bank for bank, regions in results.items() if regions is None and earlier.get(bank)]
     if kept:
         print(f"  no answer this time, earlier values kept: {', '.join(kept)}")

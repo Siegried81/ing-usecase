@@ -195,3 +195,24 @@ def test_a_crash_after_the_scrape_leaves_no_temporary_file(monkeypatch, tmp_path
     with pytest.raises(RuntimeError, match="boom"):
         _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT)
     assert not list(tmp_path.rglob("*.new.*"))
+
+
+def test_a_run_that_stops_half_way_keeps_its_finished_pages(monkeypatch, tmp_path):
+    out, config = tmp_path / "out.csv", tmp_path / "targets.yaml"
+    write_dataset(pd.DataFrame([{"page_id": "kbc_savings_account_fr_01", "bank": "kbc", "url": "https://kbc.be/a",
+                                 "snapshot_html_path": "old.html"}]), out, load_dictionary())
+    config.write_text("pages:\n" + "".join(
+        f"  - {{url: 'https://kbc.be/{u}', bank: kbc, product_family: savings_account, language: fr}}\n"
+        for u in "ab"), encoding="utf-8")
+
+    def collect(target, page_index, **_):
+        if target["url"].endswith("b"):
+            raise KeyboardInterrupt
+        return {"page_id": run_collection.page_id_for(target, page_index), "bank": "kbc",
+                "url": target["url"], "snapshot_html_path": "new.html"}
+
+    monkeypatch.setattr(run_collection, "collect_one", collect)
+    monkeypatch.setattr(sys, "argv", ["run_collection.py", "--config", str(config), "--out", str(out)])
+    with pytest.raises(KeyboardInterrupt):
+        run_collection.main()
+    assert pd.read_csv(out)["snapshot_html_path"].tolist() == ["new.html"]
