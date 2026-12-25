@@ -321,17 +321,16 @@ def get_download(name: str) -> FileResponse:
     return FileResponse(path, filename=name)
 
 
-@app.get("/api/capture/{bank}")
-def get_capture(bank: str) -> FileResponse:
-    """First screenshot for a bank, as the profiles page showed in Streamlit."""
-    # '..' passes the basename check but would resolve to the parent folder.
-    if bank in ("", ".", "..") or bank != Path(bank).name:
-        raise HTTPException(status_code=400, detail="Invalid bank.")
-    folder = CAPTURES_DIR / bank
-    if folder.is_dir():
-        for png in sorted(folder.glob("*.png")):
-            return FileResponse(png, filename=png.name)
-    raise HTTPException(status_code=404, detail=f"No capture for {bank}.")
+@app.get("/api/capture/{path:path}")
+def get_capture(path: str) -> FileResponse:
+    """The screenshot report.json names for a bank, a path relative to the repository."""
+    png = (REPO_ROOT / path).resolve()
+    # Resolved first, so neither '..' nor an absolute path can leave data/raw/.
+    if png.suffix != ".png" or not png.is_relative_to(CAPTURES_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid capture path.")
+    if not png.is_file():
+        raise HTTPException(status_code=404, detail="No such capture.")
+    return FileResponse(png, filename=png.name)
 
 
 # ---------------------------------------------------------------------------

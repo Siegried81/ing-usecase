@@ -55,7 +55,7 @@ export function Profiles({ banks, axes }: { banks: BankProfile[]; axes: AiScoreA
             ]}
           />
           <h3 className="sub-h" style={{ marginTop: 18 }}>Capture</h3>
-          <Capture bankKey={bank.key} name={bank.name} />
+          <Capture key={bank.key} path={bank.capture} name={bank.name} />
         </div>
 
         <div className="card">
@@ -138,8 +138,12 @@ function ProfileTable({ title, rows }: { title: string; rows: Record<string, unk
   );
 }
 
-/** Bank means carry fifteen decimals; the screen shows three, or none from 100 up. */
-const rounded = (n: number) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 1000) / 1000);
+/** Bank means carry fifteen decimals; the screen shows three, or none from 100 up. A
+ * value too small for three keeps its first digit, so it never reads as zero. */
+const rounded = (n: number) => {
+  if (Math.abs(n) >= 100) return Math.round(n);
+  return Math.round(n * 1000) / 1000 || Number(n.toPrecision(1));
+};
 
 function KeyValue({ rows }: { rows: [string, unknown][] }) {
   if (rows.length === 0) return <div className="muted-note">No data.</div>;
@@ -157,15 +161,16 @@ function KeyValue({ rows }: { rows: [string, unknown][] }) {
   );
 }
 
-function Capture({ bankKey, name }: { bankKey: string; name: string }) {
+function Capture({ path, name }: { path?: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
+  if (!path) return <div className="muted-note">No screenshot for this bank.</div>;
   if (failed) {
     return <div className="muted-note">Capture not served — start <code>python3 scripts/serve_web.py</code>.</div>;
   }
   return (
     <img
       className="capture"
-      src={`/api/capture/${encodeURIComponent(bankKey)}`}
+      src={`/api/capture/${path.split("/").map(encodeURIComponent).join("/")}`}
       alt={`${name} page capture`}
       onError={() => setFailed(true)}
     />

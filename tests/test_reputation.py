@@ -346,3 +346,14 @@ def test_module_loads_the_env_file_itself_not_via_another_import():
 def test_is_belgian_source_rejects_non_http_schemes():
     assert reputation._is_belgian_source("javascript://lesoir.be/%0aalert(1)") is False
     assert reputation._is_belgian_source("https://www.lesoir.be/a") is True
+
+
+def test_a_newsapi_org_headline_older_than_the_window_is_left_out():
+    """A paid plan returns years of history; the dashboards announce 90 days."""
+    today = reputation.date.today()
+    day = lambda n: f"{today - reputation.timedelta(days=n)}T10:00:00Z"  # noqa: E731
+    with patch("comparator.reputation.requests.get", return_value=_FakeResponse({"articles": [
+        {"title": "ING old", "url": "https://www.lesoir.be/1", "publishedAt": day(reputation.RECENT_DAYS + 1)},
+        {"title": "ING recent", "url": "https://www.lesoir.be/2", "publishedAt": day(1)},
+    ]})):
+        assert [h["title"] for h in reputation.fetch_headlines("ING", "fake-key")] == ["ING recent"]

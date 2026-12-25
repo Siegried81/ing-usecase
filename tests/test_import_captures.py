@@ -83,3 +83,19 @@ def test_manual_rows_carry_no_invented_http_status(tmp_path, monkeypatch):
     assert row["http_status"] is None
     assert row["collection_method"] == "manual_capture"
     assert row["bank_category"] == "traditional"
+
+
+def test_an_import_leaves_the_files_of_a_live_capture_alone(tmp_path, monkeypatch):
+    """The merge may keep the live row, which still points to its own files."""
+    monkeypatch.setattr(import_captures, "assert_can_fetch", lambda url: True)
+    monkeypatch.setattr(import_captures, "extract_model_assisted_with_provenance",
+                        lambda *_, **__: (None, None))
+    live = tmp_path / "raw" / "ing" / "savings_account_fr_01.html"
+    live.parent.mkdir(parents=True)
+    live.write_text("live", encoding="utf-8")
+    page = tmp_path / "savings_account_fr_01.html"
+    page.write_text('<link rel="canonical" href="https://www.ing.be/fr/epargne"><p>manual</p>', encoding="utf-8")
+
+    row = import_captures.import_one(page, "ing", raw_dir=tmp_path / "raw")
+    assert live.read_text(encoding="utf-8") == "live"
+    assert "manual" in Path(row["snapshot_html_path"]).read_text(encoding="utf-8")

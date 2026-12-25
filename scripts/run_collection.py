@@ -16,8 +16,10 @@ files alone. A url already in --out keeps
 its page_id, so reordering the targets file never moves an id, a snapshot
 file or a human score onto another page. --out is read before any page
 is scraped, so an unreadable file stops the run before the work, not after.
-The file is written to a temporary path and then renamed, so a crash
-mid-write never leaves a truncated dataset.
+The file is written after every accepted page, so a run that stops half way
+keeps its finished pages. It goes to a temporary path and is then renamed, so a
+crash mid-write never leaves a truncated dataset. Every capture has its own file
+names, so a row always points to the files it was measured on.
 
 Usage:
     python3 scripts/run_collection.py --config scripts/collection_targets.yaml
@@ -32,6 +34,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
@@ -151,9 +154,9 @@ def collect_one(
 ) -> dict | None:
     """One page's row, or None when it failed and any earlier row must stand.
 
-    `earlier` is the page's row in --out, if any. The new files wait under a
-    `.new` name until the capture is judged, because a kept row points to the
-    snapshot files on disk.
+    `earlier` is the page's row in --out, if any. The files carry the time of the
+    capture and never replace those of another one: the earlier row, and any other
+    dataset holding a copy of it, still points to them.
     """
     bank, product_family, language = target["bank"], target["product_family"], target["language"]
     page_id = page_id_for(target, page_index)
@@ -163,18 +166,17 @@ def collect_one(
     # snapshot_html_path is core, required and not nullable, so a row without it
     # fails validation anyway.
     bank_dir = raw_dir / bank
-    html_path = bank_dir / f"{product_family}_{language}_{page_index:02d}.html"
-    shot_path = bank_dir / f"{product_family}_{language}_{page_index:02d}.png"
-    new_html = html_path.with_suffix(".new.html")
-    new_shot = shot_path.with_suffix(".new.png")
-    new_shot.unlink(missing_ok=True)
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+    html_path = bank_dir / f"{product_family}_{language}_{page_index:02d}_{stamp}.html"
+    shot_path = html_path.with_suffix(".png")
 
+    accepted = False
     try:
         try:
             scraped = scrape(target["url"], language=language, method=method,
                              wait_until=target.get("wait_until", "networkidle"),
                              timeout_ms=target.get("timeout_ms"),
-                             screenshot_path=new_shot)
+                             screenshot_path=shot_path)
         except ScrapingNotAllowed as exc:
             logger.warning("skipping %s: %s", page_id, exc)
             return None
@@ -183,7 +185,7 @@ def collect_one(
             return None
 
         bank_dir.mkdir(parents=True, exist_ok=True)
-        new_html.write_text(scraped["_html"], encoding="utf-8")
+        html_path.write_text(scraped["_html"], encoding="utf-8")
 
         # Measure colour on the RENDERED PAGE when we have one. The
         # dictionary defines these features on source: screenshot, and measuring the
@@ -234,7 +236,7 @@ def collect_one(
             "robots_allowed": scraped["robots_allowed"],
             "captured_at": scraped["captured_at"],
             "snapshot_html_path": str(html_path),
-            "screenshot_path": str(shot_path) if new_shot.exists() else None,
+            "screenshot_path": str(shot_path) if shot_path.exists() else None,
             "data_source": "real",
             "extraction_model": extraction_model,
             **{k: v for k, v in scraped.items() if not k.startswith("_")},
@@ -255,15 +257,12 @@ def collect_one(
         if reason:
             logger.warning("%s: %s, the earlier row and its snapshot are kept", page_id, reason)
             return None
-        new_html.replace(html_path)
-        if new_shot.exists():
-            new_shot.replace(shot_path)
+        accepted = True
         return row
     finally:
-        # Already renamed when the capture was accepted. Otherwise nothing may stay:
-        # the dashboard shows the first .png of the folder.
-        new_html.unlink(missing_ok=True)
-        new_shot.unlink(missing_ok=True)
+        if not accepted:
+            html_path.unlink(missing_ok=True)
+            shot_path.unlink(missing_ok=True)
 
 
 def read_existing(out: Path, fd):
@@ -300,11 +299,16 @@ def merge_with_existing(df, old):
 
     if old is None:
         return df
-    kept = old[~old["url"].isin(df["url"])]
-    if len(kept):
-        logger.warning("%d row(s) kept from earlier runs, with their own captured_at: %s",
-                       len(kept), ", ".join(kept["page_id"]))
-    return pd.concat([kept, df], ignore_index=True)
+    return pd.concat([old[~old["url"].isin(df["url"])], df], ignore_index=True)
+
+
+def save(rows: list[dict], old, out: Path, fd):
+    """Write this run's rows merged into --out, and return the merged dataset."""
+    import pandas as pd
+
+    df = merge_with_existing(pd.DataFrame(rows), old)
+    write_dataset(df, out.with_name(out.name + ".tmp"), fd).replace(out)
+    return df
 
 
 def main() -> None:
@@ -346,14 +350,16 @@ def main() -> None:
                           earlier=earlier.get(target["url"]))
         if row:
             rows.append(row)
+            df = save(rows, old, out, fd)
 
     if not rows:
         logger.error("nothing collected - nothing written")
         sys.exit(1)
 
-    import pandas as pd
-
-    df = merge_with_existing(pd.DataFrame(rows), old)
+    kept = df["page_id"].iloc[: len(df) - len(rows)]
+    if len(kept):
+        logger.warning("%d row(s) kept from earlier runs, with their own captured_at: %s",
+                       len(kept), ", ".join(kept))
     # Validate WITHOUT raising here - a static_fetch run is expected to be
     # missing the headless-render-only fields (page_height_px,
     # total_image_area_ratio, ...), so a strict core-tier validation fails by
@@ -361,9 +367,7 @@ def main() -> None:
     # what is still missing rather than a stack trace.
     report = validate(df, fd, tier="core")
     print(report.render())
-    tmp = write_dataset(df, out.with_name(out.name + ".tmp"), fd)
-    path = tmp.replace(out)
-    logger.info("wrote %d row(s) (%d from this run) -> %s", len(df), len(rows), path)
+    logger.info("wrote %d row(s) (%d from this run) -> %s", len(df), len(rows), out)
     if not report.ok:
         logger.warning(
             "dataset does NOT pass strict core validation yet - expected until headless "

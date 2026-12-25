@@ -103,14 +103,17 @@ def import_one(path: Path, bank: str, *, raw_dir: Path) -> dict | None:
     # Store the capture alongside the live ones so re-extraction needs no re-fetch.
     bank_dir = raw_dir / bank
     bank_dir.mkdir(parents=True, exist_ok=True)
-    html_path = bank_dir / f"{family}_{language}_{index:02d}.html"
+    # Own file names, as in run_collection.py: the merge may keep the live row, which
+    # must still find its own files.
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+    html_path = bank_dir / f"{family}_{language}_{index:02d}_{stamp}.html"
     html_path.write_text(html, encoding="utf-8")
 
     shot_path = path.with_suffix(".png")
     stored_shot = None
     colours: dict = {}
     if shot_path.is_file():
-        stored_shot = bank_dir / f"{family}_{language}_{index:02d}.png"
+        stored_shot = html_path.with_suffix(".png")
         shutil.copyfile(shot_path, stored_shot)
         try:
             from PIL import Image

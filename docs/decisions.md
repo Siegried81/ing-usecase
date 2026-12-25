@@ -517,3 +517,21 @@ stored one is from 2026-11-16. No count changes.
 
 `run_collection.py` stops before scraping when the targets file lists a url twice: rows
 are merged on url, so a failed first copy could lose its good row.
+
+## 2026-12-25: News headlines are cut at 90 days for both providers
+
+Only the newsapi.ai request had a start date. newsapi.org returns what the plan allows, so a
+paid key could count older headlines while both dashboards announce 90 days. They are now
+left out. The dated headlines of the stored reading (2026-11-16) are all within the window.
+
+`category_comparison` puts a perfect split before any finite effect size. The value 8 alone
+did not guarantee it: a small spread inside each group can give more than 8. The current
+ranking does not change.
+
+`run_collection.py` writes the dataset after every accepted page instead of once at the end,
+and every accepted capture, live or imported, keeps its own files, named with the time it was taken. A
+new capture used to replace the files an earlier row pointed to. The cost is disk space:
+`data/raw/` keeps the old captures until someone removes them.
+
+`report.json` names the screenshot of each bank profile, taken from the pages the profile is
+built on. The API used to pick the first image in the bank's folder.

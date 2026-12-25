@@ -46,7 +46,11 @@ removing or reordering targets renumbers no page already collected. `merge_score
 drops scores whose `page_id` no longer exists (the merge prints unmatched rows and
 unscored pages).
 
-A weaker capture never replaces an earlier row, nor its files in `data/raw/`: an error
+Every accepted capture gets its own files in `data/raw/`, named with the time it was taken, so a row
+always points to the files it was measured on. Files of earlier captures are never deleted
+by the scripts; a refused capture leaves none.
+
+A weaker capture never replaces an earlier row: an error
 page, or at the same quality verdict a page no model labelled or one fetched without a
 browser. The run logs the reason and the earlier capture stands. With another `--out`, snapshots go to
 `data/raw/<name>/`.

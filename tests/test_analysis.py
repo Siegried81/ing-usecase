@@ -653,9 +653,20 @@ def test_a_perfect_split_between_the_groups_ranks_first(df, fd):
     frame = df.copy()
     frame["rate_shown"] = frame["bank_category"] == "challenger"
     frame["aida_interest"] = True
+    # A tiny spread inside each group gives a finite effect far above the cap.
+    frame["image_count"] = (frame["bank_category"] == "challenger") * 1000 + range(len(frame))
     effect = category_comparison(frame, fd).set_index("feature")["effect_size_d"]
-    assert effect["rate_shown"] == effect.abs().max() == MAX_PLAUSIBLE_SD
+    assert effect["rate_shown"] == MAX_PLAUSIBLE_SD
     assert effect["aida_interest"] == 0
+    assert effect["image_count"] > MAX_PLAUSIBLE_SD
+    assert list(effect.index).index("rate_shown") < list(effect.index).index("image_count")
+
+
+def test_an_insight_candidate_skips_a_page_without_an_id(df, fd):
+    frame = df.copy()
+    frame["page_id"] = frame["page_id"].astype("object").mask(frame["bank"] == "ing")
+    found = insight_candidates(frame, fd)
+    assert not found.empty and all(ids == [] for ids in found["example_page_ids"])
 
 
 def test_category_comparison_is_empty_not_a_crash_when_a_side_is_missing(df, fd):

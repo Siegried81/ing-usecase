@@ -221,3 +221,20 @@ def test_the_policy_allows_the_script_the_generated_site_really_carries():
 
 def test_the_swagger_page_keeps_working():
     assert "content-security-policy" not in _headers_for("/docs")
+
+
+def test_only_a_png_under_data_raw_is_served_as_a_capture(monkeypatch, tmp_path):
+    raw = tmp_path / "data" / "raw"
+    (raw / "trial" / "ing").mkdir(parents=True)
+    for file in (raw / "trial" / "ing" / "page.png", raw / "page.html", tmp_path / "secret.png"):
+        file.write_bytes(b"x")
+    monkeypatch.setattr(serve_web, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(serve_web, "CAPTURES_DIR", raw)
+
+    served = serve_web.get_capture("data/raw/trial/ing/page.png")
+    assert Path(served.path) == (raw / "trial" / "ing" / "page.png").resolve()
+    for path, code in (("secret.png", 400), ("data/raw/../../secret.png", 400), ("data/raw/page.html", 400),
+                       (str(tmp_path / "secret.png"), 400), ("data/raw/none.png", 404)):
+        with pytest.raises(HTTPException) as err:
+            serve_web.get_capture(path)
+        assert err.value.status_code == code, path

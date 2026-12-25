@@ -73,7 +73,11 @@ export function Reputation({ reputation, banks }: { reputation: Report["reputati
   return (
     <>
       <p style={{ color: "var(--ink-2)", margin: "0 0 16px", fontSize: 14.5 }}>
-        {reputation.fetched_on && <strong>News read on {reputation.fetched_on}, over the 90 days before. </strong>}
+        <strong>
+          {reputation.fetched_on
+            ? `News read on ${reputation.fetched_on}, over the 90 days before. `
+            : "The date of this news reading is unknown. "}
+        </strong>
         Headline themes say what a bank is being written about. They are context
         about the bank, never evidence that a page or a campaign performed — no
         performance data exists in this project, so nothing here shows how well a

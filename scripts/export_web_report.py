@@ -233,6 +233,27 @@ def _load_scoped(dataset: Path, family: str | None):
     return fd, df, validation, all_rows, usable, compared, scope
 
 
+def read_optional_json(path: Path) -> dict | None:
+    """The file's content, or None when it is absent or damaged: neither may stop the export."""
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        print(f"  {path} is unreadable and left out: {exc}")
+        return None
+
+
+def capture_path(rows: pd.DataFrame) -> str | None:
+    """The screenshot shown for a bank: the first of the pages its profile is built on.
+
+    It travels with the report, so the picture cannot come from another dataset than
+    the figures beside it. A dataset written on Windows holds backslashes.
+    """
+    paths = rows["screenshot_path"].dropna() if "screenshot_path" in rows.columns else []
+    return min((str(p).replace("\\", "/") for p in paths), default=None)
+
+
 def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
                  trends_dir: Path | None) -> tuple[dict, dict | None]:
     fd, df, validation, all_rows, _usable, compared, scope = _load_scoped(dataset, family)
@@ -254,8 +275,9 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
     # an export on a machine with no key must not empty the Reputation tab.
     reputation_banks = sorted(compared["bank"].unique())
     reputation_dashboard = reputation.build_dashboard([(b, bank_name(b)) for b in reputation_banks])
-    if not reputation_dashboard["available"] and REPUTATION_PATH.is_file():
-        reputation_dashboard = json.loads(REPUTATION_PATH.read_text(encoding="utf-8"))
+    saved = None if reputation_dashboard["available"] else read_optional_json(REPUTATION_PATH)
+    if saved:
+        reputation_dashboard = saved
         for part in ("banks", "failures"):
             reputation_dashboard[part] = {
                 b: v for b, v in reputation_dashboard[part].items() if b in reputation_banks}
@@ -266,9 +288,9 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
     # if not (that script is optional and rate-limited, never run automatically
     # by this export).
     geo_path = Path("outputs/geo_trends.json")
-    geo_raw = json.loads(geo_path.read_text(encoding="utf-8")) if geo_path.is_file() else None
+    geo_raw = read_optional_json(geo_path)
     geo_trends_payload = {
-        "available": geo_raw is not None,
+        "available": any((geo_raw or {}).values()),
         "banks": {
             bank: {"name": bank_name(bank), "regions": regions}
             for bank, regions in (geo_raw or {}).items()
@@ -406,6 +428,7 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
             "name": bank_name(bank),
             "category": profile["identity"]["category"],
             "pages": profile["identity"]["pages_analysed"],
+            "capture": capture_path(compared[compared["bank"] == bank]),
             "signature": [
                 {"label": label(name), "sd": round(float(z), 1),
                  "direction": "above" if z > 0 else "below"}
@@ -434,9 +457,9 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
     for variant in ("on_brand", "challenger_style"):
         campaign_path = generated_dir / f"{variant}.json"
         scorecard_path = generated_dir / f"{variant}_scorecard.csv"
-        if not campaign_path.is_file():
+        campaign = read_optional_json(campaign_path)
+        if campaign is None:
             continue
-        campaign = json.loads(campaign_path.read_text(encoding="utf-8"))
         scorecard = []
         if scorecard_path.is_file():
             sc = pd.read_csv(scorecard_path)

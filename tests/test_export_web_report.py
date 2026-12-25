@@ -13,6 +13,7 @@ import json
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,3 +196,33 @@ def test_a_refused_region_call_keeps_the_earlier_reading(tmp_path):
     assert geo_script.merge_with_earlier(fresh, out) == {
         "ing": {"Wallonie": 98}, "kbc": {"Wallonie": 20}, "n26": None}
     assert geo_script.merge_with_earlier(fresh, tmp_path / "none.json") == fresh
+    out.write_text('{"ing": {"Wal', encoding="utf-8")
+    assert geo_script.merge_with_earlier(fresh, out) == fresh
+    assert not out.exists()
+    assert (tmp_path / "geo.json.damaged").read_text(encoding="utf-8") == '{"ing": {"Wal'
+
+
+def test_a_damaged_optional_file_is_left_out_of_the_export(tmp_path):
+    damaged = tmp_path / "reputation.json"
+    damaged.write_text('{"available": true, "ba', encoding="utf-8")
+    assert export_web_report.read_optional_json(damaged) is None
+    assert export_web_report.read_optional_json(tmp_path / "absent.json") is None
+
+
+def test_an_unreadable_optional_file_is_left_out_of_the_export(tmp_path, monkeypatch):
+    locked = tmp_path / "reputation.json"
+    locked.write_text("{}", encoding="utf-8")
+
+    def refuse(*_, **__):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "read_text", refuse)
+    assert export_web_report.read_optional_json(locked) is None
+
+
+def test_the_report_names_a_screenshot_of_the_pages_behind_each_profile(report):
+    for bank in report["banks"]:
+        assert bank["capture"].startswith(f"data/raw/{bank['key']}/term_account_")
+    rows = pd.DataFrame({"screenshot_path": [None, "data\\raw\\ing\\b.png"]})
+    assert export_web_report.capture_path(rows) == "data/raw/ing/b.png"
+    assert export_web_report.capture_path(rows.head(1)) is None

@@ -58,7 +58,7 @@ services/                        health dashboard (monitoring profile)
 search_interest/                 standalone Google Trends share-of-search pipeline
 data/processed/, data/rubric/    collected dataset and the judged sheet
 outputs/                         generated charts, tables, limitations
-tests/                           pytest suite
+tests/                           709 tests, network blocked
 docs/                            see below
 ```
 
