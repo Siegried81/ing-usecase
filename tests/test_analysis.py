@@ -15,6 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from comparator.analysis import (  # noqa: E402
+    MAX_PLAUSIBLE_SD,
     bank_vectors,
     capture_window_excluded_features,
     category_comparison,
@@ -307,6 +308,18 @@ def test_recurring_patterns_does_not_list_a_pair_twice(df, fd):
     patterns = recurring_patterns(df, fd, min_abs_corr=0.0)
     pairs = {frozenset((a, b)) for a, b in zip(patterns["feature_a"], patterns["feature_b"])}
     assert len(pairs) == len(patterns)
+
+
+def test_recurring_patterns_skip_a_part_paired_with_its_total(df, fd):
+    frame = df.copy()
+    frame["aida_desire"] = [i % 2 == 0 for i in range(len(frame))]
+    frame["aida_coverage_score"] = [1 + i % 2 for i in range(len(frame))]
+    patterns = recurring_patterns(frame, fd, min_abs_corr=0.0)
+    pairs = {frozenset(p) for p in zip(patterns["feature_a"], patterns["feature_b"])}
+    for name in ("aida_desire", "aida_coverage_score", "hero_image_area_ratio", "total_image_area_ratio"):
+        assert any(name in pair for pair in pairs), f"{name} must be compared for this test to mean anything"
+    assert frozenset(("aida_desire", "aida_coverage_score")) not in pairs
+    assert frozenset(("hero_image_area_ratio", "total_image_area_ratio")) not in pairs
 
 
 # FR-10 (M priority).
@@ -635,6 +648,16 @@ def test_positioning_refuses_a_split_with_an_empty_side(df, fd):
         positioning_axis(one_sided, fd)
 
 
+def test_a_perfect_split_between_the_groups_ranks_first(df, fd):
+    """No spread inside either group used to give 0, the value for "no difference"."""
+    frame = df.copy()
+    frame["rate_shown"] = frame["bank_category"] == "challenger"
+    frame["aida_interest"] = True
+    effect = category_comparison(frame, fd).set_index("feature")["effect_size_d"]
+    assert effect["rate_shown"] == effect.abs().max() == MAX_PLAUSIBLE_SD
+    assert effect["aida_interest"] == 0
+
+
 def test_category_comparison_is_empty_not_a_crash_when_a_side_is_missing(df, fd):
     one_sided = df.copy()
     one_sided["bank_category"] = "traditional"
@@ -647,7 +670,7 @@ def test_category_comparison_breaks_effect_size_ties_by_feature_name(df, fd):
     top 10, so an arbitrary tie order decides which feature is published at all.
     Six boolean features are given identical values, hence an exact tie."""
     tied = sorted(["senior_preretirement_targeting", "rate_shown", "aida_interest",
-                   "cta_above_fold", "hero_image_present", "first_time_investor_targeting"])
+                   "aida_desire", "aida_action", "first_time_investor_targeting"])
     frame = df.copy()
     source = frame[tied[0]]
     for name in tied:

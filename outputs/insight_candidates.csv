@@ -1,0 +1,6 @@
+feature,dimension,extraction,ing_value,peer_mean,peer_std,peer_n,gap_sd,reportable,note,percentile,direction,example_page_ids
+urgency_marker_count,tone_messaging,automatic,4.0,0.5641025641025641,0.8308641921035718,13,4.1353297789840635,True,,100.0,above peers,"ing_current_account_pack_en_01, ing_current_account_pack_fr_02"
+persuasion_lever_count,marketing_principles,derived,5.0,1.6666666666666665,0.9058216273156766,13,3.679900360969936,True,,100.0,above peers,"ing_current_account_pack_fr_03, ing_current_account_pack_fr_02"
+numeric_claim_count,tone_messaging,automatic,25.333333333333332,12.564102564102566,7.937129683545068,13,1.608797043558884,True,,92.3076923076923,above peers,"ing_current_account_pack_fr_02, ing_current_account_pack_en_01"
+fast_digital_onboarding_claim,banking_domain,model_assisted,0.6666666666666666,0.15384615384615385,0.36080121229410994,13,1.4213381090374029,True,,84.61538461538461,above peers,"ing_current_account_pack_fr_03, ing_current_account_pack_en_01"
+page_height_px,layout_structure,automatic,11148.666666666666,6411.717948717949,3339.324541061043,13,1.418534994039121,True,,92.3076923076923,above peers,"ing_current_account_pack_en_01, ing_current_account_pack_fr_02"

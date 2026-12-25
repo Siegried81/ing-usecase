@@ -36,7 +36,7 @@ export function ScopeBanner({ scope }: { scope: Scope }) {
         </div>
         <div className="scope-item">
           <div className="k">Captured</div>
-          <div className="v">{date(scope.captured_from)}</div>
+          <div className="v">{[...new Set([date(scope.captured_from), date(scope.captured_to)])].join(" to ")}</div>
         </div>
         <div className="scope-item">
           <div className="k">Language</div>

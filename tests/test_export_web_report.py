@@ -9,6 +9,7 @@ directly since it isn't part of the installed package.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -43,6 +44,7 @@ def report(tmp_path_factory):
     os.environ.pop("NEWSAPI_AI_KEY", None)
     fd = load_dictionary()
     df = build_fixture(fd)
+    export_web_report.REPUTATION_PATH = tmp_path_factory.mktemp("no_news") / "reputation.json"
     path = write_dataset(df, tmp_path_factory.mktemp("data") / "campaigns.csv", fd)
     report, _trends = export_web_report.build_report(
         path, family="term_account", focus="ing", top_n=10, trends_dir=None,
@@ -79,6 +81,19 @@ def test_every_bank_carries_personas_and_an_ai_score(report):
 
 def test_reputation_is_an_honest_not_configured_state_without_a_key(report):
     assert report["reputation"] == {"available": False, "banks": {}, "failures": {}}
+
+
+def test_an_export_without_a_news_key_keeps_the_last_reputation_snapshot(report, tmp_path, monkeypatch):
+    monkeypatch.delenv("NEWSAPI_KEY", raising=False)
+    monkeypatch.delenv("NEWSAPI_AI_KEY", raising=False)
+    saved = tmp_path / "reputation.json"
+    saved.write_text(json.dumps({"available": True, "banks": {"ing": {"headline_count": 3}, "other": None},
+                                 "failures": {"other": ["HTTP 500"]}}), encoding="utf-8")
+    monkeypatch.setattr(export_web_report, "REPUTATION_PATH", saved)
+    fd = load_dictionary()
+    path = write_dataset(build_fixture(fd), tmp_path / "campaigns.csv", fd)
+    again, _ = export_web_report.build_report(path, family="term_account", focus="ing", top_n=10, trends_dir=None)
+    assert again["reputation"] == {"available": True, "banks": {"ing": {"headline_count": 3}}, "failures": {}}
 
 
 # geo_trends.py's output file is optional and rate-limited to
@@ -165,3 +180,18 @@ def test_operations_rubric_payload_states_that_nothing_measures_reliability(oper
     assert "agreement" not in rubric and "kappa" not in rubric
     assert "no reliability measure" in rubric["reliability"].lower()
     assert "single-judge bias" in rubric["reliability"].lower()
+
+
+def test_a_refused_region_call_keeps_the_earlier_reading(tmp_path):
+    """Google Trends rate-limits after a few calls; a None must not erase a good value."""
+    spec = importlib.util.spec_from_file_location(
+        "geo_script", Path(__file__).resolve().parents[1] / "scripts" / "geo_trends.py")
+    geo_script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(geo_script)
+
+    out = tmp_path / "geo.json"
+    out.write_text('{"ing": {"Wallonie": 98}, "kbc": {"Wallonie": 11}}', encoding="utf-8")
+    fresh = {"ing": None, "kbc": {"Wallonie": 20}, "n26": None}
+    assert geo_script.merge_with_earlier(fresh, out) == {
+        "ing": {"Wallonie": 98}, "kbc": {"Wallonie": 20}, "n26": None}
+    assert geo_script.merge_with_earlier(fresh, tmp_path / "none.json") == fresh

@@ -54,7 +54,7 @@ function AllSources({ themeHeadlines }: { themeHeadlines: Record<string, Reputat
  * Hovering a theme's count opens every article behind it (ThemeCount),
  * and "N sources" below opens every article for the bank, of any theme (AllSources).
  */
-export function Reputation({ reputation }: { reputation: Report["reputation"] }) {
+export function Reputation({ reputation, banks }: { reputation: Report["reputation"]; banks: Report["banks"] }) {
   if (!reputation.available) {
     return (
       <div className="card">
@@ -68,10 +68,12 @@ export function Reputation({ reputation }: { reputation: Report["reputation"] })
   }
 
   const entries = Object.entries(reputation.banks);
+  const names = Object.fromEntries(banks.map((b) => [b.key, b.name]));
 
   return (
     <>
       <p style={{ color: "var(--ink-2)", margin: "0 0 16px", fontSize: 14.5 }}>
+        {reputation.fetched_on && <strong>News read on {reputation.fetched_on}, over the 90 days before. </strong>}
         Headline themes say what a bank is being written about. They are context
         about the bank, never evidence that a page or a campaign performed — no
         performance data exists in this project, so nothing here shows how well a
@@ -82,7 +84,7 @@ export function Reputation({ reputation }: { reputation: Report["reputation"] })
       {entries.map(([key, snapshot]) => (
         <div key={key} className="bank">
           <div className="bank-top">
-            <span className="bank-name">{key}</span>
+            <span className="bank-name">{names[key] ?? key}</span>
           </div>
           {!snapshot ? (
             <div style={{ fontSize: 12.5, color: "var(--ink-3)" }}>

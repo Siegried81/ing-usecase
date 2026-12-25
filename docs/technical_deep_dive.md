@@ -61,8 +61,9 @@ comparison whenever the dataset holds more than one language
 (`analysis.language_excluded_features`), and the exclusion is printed in the
 feature accounting and in the generated limitations. `bands.py` converts such
 numbers to ordinal bands with fixed cutoffs; that reduces the cross-language
-problem without removing it. `within_capture_window` is declared on two rate
-features but not enforced anywhere.
+problem without removing it. `within_capture_window` features (rates) are excluded the
+same way when the pages span more than one capture date
+(`analysis.capture_window_excluded_features`).
 
 ## 3. Modules
 
@@ -93,8 +94,8 @@ recomputes the `derived` features and never invents a missing input.
   validated, cross-checked against the dictionary's allowed values. DeepSeek is
   pinned; Groq (three rotating keys), OpenRouter, Cerebras, SambaNova and local
   Ollama are fallbacks recorded in `extraction_model`. DeepSeek gets two retries (2 s,
-  then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback takes over; a provider silent until the timeout is not
-  retried. Each failure is logged with its reason. The model sees only the first
+  then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback
+  takes over; a provider silent until the timeout is not retried. Each failure is logged with its reason. The model sees only the first
   `PAGE_TEXT_LIMIT` characters of a page, so footer cross-sell often sits below the
   cut; raising it means re-extracting every page.
 - `quality.py`: separates a campaign page from a JS shell, a maintenance notice or
@@ -179,8 +180,8 @@ re-collection YAMLs.
 Analysis onward is reproducible from the tracked data with pinned packages and no
 API key (without fresh reputation or geo-trends output). Reproducing from an empty
 `data/` needs an LLM key, a Playwright Chromium install and a human rater for the
-judged sheet. `data/raw/` captures are not versioned, so the deterministic
-re-derive scripts also need a re-capture. Dependencies are pinned in
+judged sheet. `data/raw/` captures are not versioned; those of the current dataset are
+in git history, and [pipeline.md](pipeline.md) has the command to restore them. Dependencies are pinned in
 `requirements*.txt`; `pytrends` and `streamlit` live in their own files. Generated
 campaigns are mostly, not perfectly, reproducible: the code is deterministic, the
 model is not, and each artefact records a SHA-256 fingerprint of its prompt.
@@ -189,7 +190,6 @@ model is not, and each artefact records a SHA-256 fingerprint of its prompt.
 
 - `report.json`'s `generated` block is read from disk and can predate a withdrawal;
   re-run `scripts/run_generation.py` then the export.
-- `within_capture_window` is not enforced.
 - `generation_guardrails` does not run on the site path; "no invented rate" rests on
   the prompt and a fixed footer.
 - Single-judge bias is unmeasured.

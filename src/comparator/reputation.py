@@ -449,6 +449,8 @@ def build_dashboard(banks: list[tuple[str, str]], *, api_key: str | None = None)
     "failures" maps a bank key to why its snapshot is None or incomplete (failed
     requests, failed classification). A bank absent from it was fully fetched, so
     a headline_count of 0 there is a real zero.
+
+    "fetched_on" is the day of the reading: an export can reuse it much later.
     """
     if not api_key and not configured_sources():
         return {"available": False, "banks": {}, "failures": {}}
@@ -459,4 +461,5 @@ def build_dashboard(banks: list[tuple[str, str]], *, api_key: str | None = None)
         snapshots[key] = bank_snapshot(name, api_key=api_key, errors=errors)
         if errors:
             failures[key] = errors
-    return {"available": True, "banks": snapshots, "failures": failures}
+    return {"available": True, "fetched_on": date.today().isoformat(),
+            "banks": snapshots, "failures": failures}

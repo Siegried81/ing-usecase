@@ -34,7 +34,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.004,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "icons",
           "buttons",
@@ -48,10 +47,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 3244.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 3244.0
       },
       "tone": {
         "word_count": 1825.0,
@@ -109,7 +106,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.003,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "text",
           "buttons",
@@ -125,10 +121,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 11110.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 11110.0
       },
       "tone": {
         "word_count": 1805.0,
@@ -186,7 +180,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.012,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "text",
@@ -200,10 +193,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 7078.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 7078.0
       },
       "tone": {
         "word_count": 3306.0,
@@ -262,7 +253,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.0,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "imagery",
@@ -276,10 +266,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "stacked",
-        "page_height_px": 6387.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 6387.0
       },
       "tone": {
         "word_count": 2198.0,
@@ -342,7 +330,6 @@
       "palette": {
         "dominant_colour": "#000000",
         "brand_colour_share": 0.0,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "imagery",
           "background"
@@ -355,10 +342,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 15135.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 15135.0
       },
       "tone": {
         "word_count": 1762.0,
@@ -422,7 +407,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.001,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "background",
           "text",
@@ -436,10 +420,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 4447.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 4447.0
       },
       "tone": {
         "word_count": 2595.0,
@@ -497,7 +479,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.006,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "icons"
         ],
@@ -509,10 +490,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "overlaid",
-        "page_height_px": 2945.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 2945.0
       },
       "tone": {
         "word_count": 2315.0,
@@ -570,7 +549,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.057,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "imagery",
@@ -584,10 +562,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 3881.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 3881.0
       },
       "tone": {
         "word_count": 1653.0,
@@ -645,7 +621,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.007333333333333333,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "imagery",
@@ -660,10 +635,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 11148.666666666666,
-        "cta_above_fold": 0.0
+        "page_height_px": 11148.666666666666
       },
       "tone": {
         "word_count": null,
@@ -733,7 +706,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.002,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "imagery",
           "buttons",
@@ -748,10 +720,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 3775.3333333333335,
-        "cta_above_fold": 0.0
+        "page_height_px": 3775.3333333333335
       },
       "tone": {
         "word_count": null,
@@ -810,7 +780,6 @@
       "palette": {
         "dominant_colour": "#e6f1f4",
         "brand_colour_share": 0.0,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "imagery",
@@ -826,10 +795,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 6440.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 6440.0
       },
       "tone": {
         "word_count": 1192.0,
@@ -891,7 +858,6 @@
       "palette": {
         "dominant_colour": "#293830",
         "brand_colour_share": 0.024,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "background",
           "imagery"
@@ -904,10 +870,8 @@
       },
       "layout": {
         "archetype": "split_columns",
-        "hero_image": 1.0,
         "text_image_layout": "beside",
-        "page_height_px": 8005.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 8005.0
       },
       "tone": {
         "word_count": 2019.0,
@@ -966,7 +930,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.0,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "background",
           "imagery",
@@ -980,10 +943,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "overlaid",
-        "page_height_px": 6615.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 6615.0
       },
       "tone": {
         "word_count": 1352.0,
@@ -1056,7 +1017,6 @@
       "palette": {
         "dominant_colour": "#ffffff",
         "brand_colour_share": 0.0,
-        "accent_colour_count": 4.0,
         "accent_locations": [
           "buttons",
           "background"
@@ -1069,10 +1029,8 @@
       },
       "layout": {
         "archetype": "hero_stacked",
-        "hero_image": 1.0,
         "text_image_layout": "overlaid",
-        "page_height_px": 4290.0,
-        "cta_above_fold": 0.0
+        "page_height_px": 4290.0
       },
       "tone": {
         "word_count": 3967.0,

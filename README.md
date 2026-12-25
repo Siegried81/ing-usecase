@@ -64,7 +64,7 @@ docs/                            see below
 
 `search_interest/` has its own `requirements.txt` and Streamlit app. It exports
 brand search interest to `search_interest/export/`, which the main pipeline reads
-as context for the Trends tab (`--trends-dir` in `run_analysis.py`). It never
+as context for the Trends tab (`--trends-dir` in `export_web_report.py`). It never
 feeds a performance claim. Details:
 [search_interest/docs/pipeline_google_trends.md](search_interest/docs/pipeline_google_trends.md).
 
@@ -89,7 +89,8 @@ feeds a performance claim. Details:
 - Repository and deliverables are internal: public release was never confirmed with ING.
 - What data goes where, and which services see it: [PRIVACY.md](PRIVACY.md).
 - `data/raw/` page captures (third-party material) and generated HTML are not
-  versioned; re-deriving features from raw pages needs a re-capture.
+  versioned. Those of the current dataset can be restored from git history
+  ([docs/pipeline.md](docs/pipeline.md)).
 - `outputs/limitations.md` is generated from the data on every run.
 
 ## Docs

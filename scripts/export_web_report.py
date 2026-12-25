@@ -61,6 +61,7 @@ DEFAULT_OUT = Path("web/public/report.json")
 # one capture date, while these four are the working material behind it.
 RUBRIC_DIR = Path("data/rubric")
 OPERATIONS_NAME = "operations.json"
+REPUTATION_PATH = Path("outputs/reputation.json")
 
 # Plain-language names for the features a business reader will actually see.
 # The dictionary's own definitions are precise and unreadable in a deck; these
@@ -249,10 +250,16 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
     ai_scores = ai_score.score_all(compared)
     cross_sell_scores = cross_sell.score_all(compared, fd)
     cross_sell_matrix_df = cross_sell.cross_sell_matrix(compared, fd)
-    # Optional, degrades to {"available": False} without NEWSAPI_KEY.
-    reputation_dashboard = reputation.build_dashboard(
-        [(b, bank_name(b)) for b in sorted(compared["bank"].unique())]
-    )
+    # Optional. Without a news key, the last snapshot run_analysis.py wrote is kept:
+    # an export on a machine with no key must not empty the Reputation tab.
+    reputation_banks = sorted(compared["bank"].unique())
+    reputation_dashboard = reputation.build_dashboard([(b, bank_name(b)) for b in reputation_banks])
+    if not reputation_dashboard["available"] and REPUTATION_PATH.is_file():
+        reputation_dashboard = json.loads(REPUTATION_PATH.read_text(encoding="utf-8"))
+        for part in ("banks", "failures"):
+            reputation_dashboard[part] = {
+                b: v for b, v in reputation_dashboard[part].items() if b in reputation_banks}
+        print(f"  no news key: reputation kept from {REPUTATION_PATH}")
     # geo_trends.py is a separate, standalone module (own pytrends
     # calls, not a bridge to anyone else's exports) - read its output file if
     # someone has run `python3 scripts/geo_trends.py`, degrade to unavailable

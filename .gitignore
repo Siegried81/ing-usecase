@@ -21,6 +21,9 @@ web/dist/
 
 benchmark.db
 benchmark_backup_*.db
+# Per-call dumps of the Trends collectors. The analysis reads search_interest/export/.
+search_interest/data/csv/
+search_interest/data/validation/
 data/*.log
 campaigns_streamlit_log.txt
 streamlit_log.txt

@@ -33,6 +33,9 @@ _FIELD_SOURCE = {
     ("imagery", "people_present"): "people_present",
     ("imagery", "dominant_image_type"): "dominant_image_type",
     ("layout", "cta_count"): "cta_count",
+    ("layout", "cta_above_fold"): "cta_above_fold",
+    ("layout", "hero_image"): "hero_image_present",
+    ("palette", "accent_colour_count"): "accent_colour_count",
 }
 
 # Card fields whose value is the mean of a boolean feature. A mean of 0.5 means

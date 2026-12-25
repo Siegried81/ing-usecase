@@ -14,8 +14,8 @@ whatever config.PRODUCTS holds besides the reference sheet, so adding a new
 bridge sheet needs no code change.
 
 Run as a separate pipeline step (python analysis/share_of_search.py),
-sourced only from trends_data - never recomputed at display time; app.py
-and export/ only read the resulting brand_share_of_search table.
+sourced only from trends_data - never recomputed at display time; export/
+only reads the resulting brand_share_of_search table.
 """
 
 import logging

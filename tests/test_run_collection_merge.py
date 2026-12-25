@@ -88,3 +88,110 @@ def test_an_unreadable_out_file_stops_the_run_before_scraping(tmp_path, content)
     with pytest.raises(SystemExit):
         run_collection.read_existing(out, load_dictionary())
     assert out.read_text(encoding="utf-8") == content
+
+
+GOOD = {"capture_quality": "ok", "collection_method": "headless_render", "extraction_model": None}
+OK_TEXT = "Ouvrez votre compte en ligne. " * 100
+
+
+def _collect(monkeypatch, tmp_path, *, status, text, earlier=None, shot=b"new"):
+    """collect_one on a fake scrape: no network, no browser, no model."""
+    def fake_scrape(url, *, screenshot_path, **_):
+        if shot:
+            screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+            screenshot_path.write_bytes(shot)
+        return {"_html": "<p>new</p>", "_page_text": text, "http_status": status,
+                "word_count": len(text.split()), "image_count": 3, "has_animation": False,
+                "collection_method": "headless_render", "robots_allowed": True,
+                "captured_at": "2026-12-25T10:00:00+00:00"}
+
+    def no_model(*_, **__):
+        raise run_collection.LLMExtractionError("off")
+
+    monkeypatch.setattr(run_collection, "scrape", fake_scrape)
+    monkeypatch.setattr(run_collection, "extract_colours", lambda *_, **__: {})
+    monkeypatch.setattr(run_collection, "extract_model_assisted_with_provenance", no_model)
+    target = _target("https://kbc.be/a") | {"bank_category": "traditional"}
+    return run_collection.collect_one(target, 1, raw_dir=tmp_path, earlier=earlier)
+
+
+def _earlier_files(tmp_path):
+    html = tmp_path / "kbc" / "savings_account_fr_01.html"
+    html.parent.mkdir()
+    html.write_text("old", encoding="utf-8")
+    html.with_suffix(".png").write_bytes(b"old")
+    return html
+
+
+def test_an_error_page_does_not_replace_a_usable_capture(monkeypatch, tmp_path):
+    html = _earlier_files(tmp_path)
+    row = _collect(monkeypatch, tmp_path, status=503, text="Maintenance", earlier=GOOD)
+    assert row is None
+    assert html.read_text(encoding="utf-8") == "old"
+    assert html.with_suffix(".png").read_bytes() == b"old"
+    assert len(list(html.parent.iterdir())) == 2, "no .new file is left behind"
+
+
+def test_an_error_page_is_still_recorded_when_nothing_better_exists(monkeypatch, tmp_path):
+    row = _collect(monkeypatch, tmp_path, status=503, text="Maintenance")
+    assert row["capture_quality"] == "unusable"
+    assert Path(row["snapshot_html_path"]).read_text(encoding="utf-8") == "<p>new</p>"
+
+
+def test_a_good_capture_replaces_the_earlier_files(monkeypatch, tmp_path):
+    html = _earlier_files(tmp_path)
+    row = _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT, earlier=GOOD)
+    assert row["capture_quality"] != "unusable"
+    assert html.read_text(encoding="utf-8") == "<p>new</p>"
+    assert Path(row["screenshot_path"]).read_bytes() == b"new"
+
+
+def test_a_capture_without_screenshot_does_not_claim_the_earlier_one(monkeypatch, tmp_path):
+    _earlier_files(tmp_path)
+    row = _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT, earlier=GOOD, shot=None)
+    assert row["screenshot_path"] is None
+
+
+@pytest.mark.parametrize("new, earlier, kept", [
+    ({}, None, False),
+    ({}, {}, False),
+    ({"capture_quality": "suspect"}, {}, True),
+    ({"capture_quality": "suspect"}, {"capture_quality": "unusable"}, False),
+    ({"capture_quality": "unusable"}, {"capture_quality": float("nan")}, True),
+    ({"extraction_model": None}, {}, True),
+    ({"extraction_model": None}, {"extraction_model": float("nan")}, False),
+    ({"extraction_model": None}, {"capture_quality": "suspect"}, False),
+    ({"collection_method": "static_fetch"}, {}, True),
+    ({"collection_method": "static_fetch"}, {"collection_method": "manual_capture"}, True),
+    ({"collection_method": "static_fetch"}, {"collection_method": "static_fetch"}, False),
+    ({"collection_method": "static_fetch"}, {"capture_quality": "unusable"}, False),
+])
+def test_only_a_weaker_capture_leaves_the_earlier_row(new, earlier, kept):
+    full = {"capture_quality": "ok", "collection_method": "headless_render", "extraction_model": "m"}
+    before = None if earlier is None else full | earlier
+    assert bool(run_collection.downgrade_reason(full | new, before)) is kept
+
+
+def test_a_side_dataset_gets_its_own_snapshot_folder():
+    assert run_collection.default_raw_dir(run_collection.DEFAULT_OUT) == Path("data/raw")
+    assert run_collection.default_raw_dir(Path("data/processed/trial.csv")) == Path("data/raw/trial")
+
+
+def test_a_url_listed_twice_stops_the_run_before_scraping(monkeypatch, tmp_path):
+    config = tmp_path / "targets.yaml"
+    config.write_text("pages:\n" + "  - {url: 'https://kbc.be/a', bank: kbc}\n" * 2, encoding="utf-8")
+    monkeypatch.setattr(run_collection, "collect_one", lambda *a, **k: pytest.fail("scraped"))
+    monkeypatch.setattr(sys, "argv", ["run_collection.py", "--config", str(config),
+                                      "--out", str(tmp_path / "out.csv")])
+    with pytest.raises(SystemExit):
+        run_collection.main()
+
+
+def test_a_crash_after_the_scrape_leaves_no_temporary_file(monkeypatch, tmp_path):
+    def crash(*_, **__):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(run_collection, "assess_capture", crash)
+    with pytest.raises(RuntimeError, match="boom"):
+        _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT)
+    assert not list(tmp_path.rglob("*.new.*"))

@@ -59,7 +59,7 @@ BANK_DISPLAY_LABELS = {
 # sheet here is a generic-brand sheet. ING and KBC appear, unchanged, in all
 # of them: that shared anchor is what lets analysis/share_of_search.py chain
 # the sheets into one common scale for all the banks despite pytrends'
-# 5-term-per-request limit (see docs section 7ter).
+# 5-term-per-request limit (see docs/pipeline_google_trends.md, section 5).
 PRODUCTS = [
     {
         "product_id": "marque_generique",
@@ -119,8 +119,7 @@ PRODUCTS = [
             {"term": "KBC", "bank": "KBC", "language": "en"},
             # No Knowledge Graph topic passed validation for "Hello bank" in
             # geo=BE (a generic-sounding phrase and a multi-country BNP
-            # Paribas brand) - kept as a flagged ambiguous_string, see
-            # data/term_validation_report.md.
+            # Paribas brand), so the plain string is used.
             {"term": "Hello bank!", "bank": "HELLOBANK", "language": "multi"},
             {"term": "Keytrade Bank", "bank": "KEYTRADE", "language": "multi"},
         ],
@@ -132,20 +131,24 @@ BRAND_MIN_COVERAGE = 0.90
 
 # Structural market events. Display and exports only: no computation reads
 # this list, it only annotates a series after the fact.
+# label is for the French Streamlit app, label_en for the exported document.
 KNOWN_EVENTS = [
     {
         "bank": "BNPPF",
         "date": "2024-01-22",
+        "label_en": "Integration of bpost banque (about 1 million clients migrated)",
         "label": "Intégration de bpost banque (environ 1 million de clients migrés)",
     },
     {
         "bank": "N26",
         "date": "2024-03-14",
+        "label_en": "Savings account launched in Belgium",
         "label": "Lancement du compte épargne en Belgique",
     },
     {
         "bank": "CRELAN",
         "date": "2024-06-10",
+        "label_en": "Merger with AXA Bank Belgium, IT migration of about 840,000 clients",
         "label": (
             "Fusion avec AXA Bank Belgium, migration IT d'environ 840 000 clients "
             "(week-end des 8 et 9 juin)"
@@ -154,11 +157,13 @@ KNOWN_EVENTS = [
     {
         "bank": "BUNQ",
         "date": "2024-12-17",
+        "label_en": "bunq Stocks available in Belgium",
         "label": "bunq Stocks disponible en Belgique",
     },
     {
         "bank": "REVOLUT",
         "date": "2025-05-01",
+        "label_en": "Belgian accounts (IBAN BE) for new clients, migration through 2025",
         "label": (
             "Comptes belges (IBAN BE) pour les nouveaux clients, migration des "
             "clients existants au cours de 2025"
@@ -167,6 +172,7 @@ KNOWN_EVENTS = [
     {
         "bank": "REVOLUT",
         "date": "2025-08-21",
+        "label_en": "Daily-interest savings account launched (press coverage date)",
         "label": (
             "Lancement du compte épargne à intérêts versés quotidiennement "
             "(date de couverture presse)"
@@ -175,6 +181,7 @@ KNOWN_EVENTS = [
     {
         "bank": "BUNQ",
         "date": "2026-07-24",
+        "label_en": "Belgian IBANs and Wero launched (press coverage date)",
         "label": (
             "Lancement des IBAN belges et de Wero en Belgique "
             "(date de couverture presse)"

@@ -1,9 +1,8 @@
 """Bridge to the Google Trends benchmark - search interest as CONTEXT.
 
-search_interest/ measures weekly Google search
-interest per bank per product in Belgium. This module joins that to the
-campaign dataset so a bank profile can carry the market attention around its
-product, and degrades to nothing when the exports are absent.
+search_interest/ measures weekly Google searches for each bank's brand in
+Belgium. This module builds the Trends tab from its exports, and degrades to
+nothing when they are absent.
 
 WHAT THIS IS NOT, and the reason this docstring leads with it.
 
@@ -23,8 +22,8 @@ into the deck:
     different kind of thin than "missing".
 
 So: context for the narrative, never a dependent variable, and never a claim
-that a page caused a number. `interest_context()` returns descriptive levels,
-and nothing in this module correlates a page feature with a search value.
+that a page caused a number. Nothing in this module correlates a page feature
+with a search value.
 
 CBC is KBC Group's French-speaking brand (section 1 of the benchmark's doc). Distinct
 searches, same group - kept separate here, because merging them would invent a
@@ -88,28 +87,7 @@ KNOWN_EVENTS = [
      "label": "Belgian IBANs and Wero launched (press coverage date)"},
 ]
 
-# Their product_id -> our product_family. Deliberately partial: a mapping that
-# guessed would join a savings page to credit-card searches.
-#
-# The upstream benchmark covers brand notoriety only: its 29 product sheets
-# were dropped because most smaller banks' product terms flatten to near-zero
-# once normalised in the same request as ING (33 of 43 candidate sheets
-# rejected for coverage). Only brand-level sheets exist, so every key below
-# maps nothing.
-#
-# The mapping is KEPT, empty of matches, rather than deleted, because it is the
-# record of a question this project can no longer answer: "is search interest in
-# this bank's savings product up?" needs a savings sheet, and there is none.
-# Share of search replaces it with a DIFFERENT question - "what portion of brand
-# attention does each bank hold?" - not a better version of the same one.
-PRODUCT_MAP = {
-    "compte_a_vue": "current_account_pack",
-    "compte_epargne": "savings_account",
-    "pret_hypothecaire": "mortgage",
-    "investissement_courtage": "investment",
-}
-
-# The brand sheets that replaced them, and the chaining anchors. The reference
+# The brand sheets, and the chaining anchors. The reference
 # sheet and the anchors mirror config.SHARE_OF_SEARCH_*; the sheet list is the
 # set of source_fiche values in brand_share_of_search.csv (a test compares it with
 # the export). ING and KBC appear unchanged in EVERY sheet, which is what lets 14
@@ -187,46 +165,6 @@ class TrendsUnavailable(RuntimeError):
     """The exports are not present. Not an error - the branch may not be merged."""
 
 
-@dataclass
-class TrendsContext:
-    """Search-interest context for the banks and products we actually captured."""
-
-    table: pd.DataFrame
-    covered_banks: list[str]
-    uncovered_banks: list[str]
-    window_start: pd.Timestamp | None = None
-    window_end: pd.Timestamp | None = None
-
-    @property
-    def available(self) -> bool:
-        return not self.table.empty
-
-    def render(self) -> str:
-        if not self.available:
-            # Name the real cause, not "the exports are not present": they ARE
-            # present, but the upstream benchmark covers brand notoriety only,
-            # so there is no per-product sheet to join a savings or mortgage
-            # page to. "No data" sends someone looking for a missing file;
-            # "no product sheets exist" tells them the question itself changed.
-            return (
-                "No per-product search-interest context. The search-interest pipeline was narrowed to "
-                "brand notoriety (brand sheets only, no product sheets), because most smaller "
-                "banks' product terms flattened to near-zero once normalised against ING in the "
-                "same request. Per-product interest is therefore unanswerable, not merely "
-                "uncollected. Brand-level share of search replaces it with a different question - "
-                "how attention splits across banks - and is reported in the Trends tab."
-            )
-        lines = [
-            "Search interest (Google Trends, Belgium) for the captured bank/product pairs.",
-            "CONTEXT ONLY - this is what people searched for, not what a campaign achieved.",
-            "",
-            self.table.to_string(index=False),
-        ]
-        if self.uncovered_banks:
-            lines += ["", f"No trends data at all for: {', '.join(self.uncovered_banks)}."]
-        return "\n".join(lines)
-
-
 COMBINED_EXPORT = "all_trends_data.csv"
 
 
@@ -254,91 +192,12 @@ def _read_export(export_dir: str | Path) -> pd.DataFrame:
     return pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
 
 
-def load_trends(export_dir: str | Path = DEFAULT_EXPORT_DIR) -> pd.DataFrame:
-    """The weekly export with each row mapped to our bank key and product family."""
-    trends = _read_export(export_dir)
-    trends["date"] = pd.to_datetime(trends["date"], errors="coerce", utc=True)
-    trends["value"] = pd.to_numeric(trends["value"], errors="coerce")
-    trends["bank_key"] = trends["bank"].map(BANK_MAP)
-    trends["product_family"] = trends["product_id"].map(PRODUCT_MAP)
-    return trends.dropna(subset=["date", "value"])
-
-
-def interest_context(
-    df: pd.DataFrame,
-    trends: pd.DataFrame | None = None,
-    *,
-    months: int = 12,
-) -> TrendsContext:
-    """Summarise search interest for each (bank, product_family) we captured.
-
-    Reports the recent level against the longer-run baseline, which is the only
-    question this data can answer honestly: was attention to this product
-    unusually high lately, or ordinary?
-    """
-    captured = df[["bank", "product_family"]].drop_duplicates()
-    captured_banks = sorted(captured["bank"].dropna().unique())
-
-    if trends is None or trends.empty:
-        return TrendsContext(pd.DataFrame(), [], captured_banks)
-
-    joinable = trends.dropna(subset=["bank_key", "product_family"])
-    latest = joinable["date"].max()
-    cutoff = latest - pd.DateOffset(months=months)
-
-    rows = []
-    covered: list[str] = []
-    for bank, family in captured.itertuples(index=False):
-        subset = joinable[(joinable["bank_key"] == bank) & (joinable["product_family"] == family)]
-        if subset.empty:
-            continue
-        covered.append(bank)
-        recent = subset[subset["date"] >= cutoff]["value"]
-        baseline = subset[subset["date"] < cutoff]["value"]
-        if recent.empty:
-            continue
-        recent_mean = float(recent.mean())
-        baseline_mean = float(baseline.mean()) if not baseline.empty else float("nan")
-        if baseline_mean and not pd.isna(baseline_mean):
-            change = (recent_mean - baseline_mean) / baseline_mean * 100
-            direction = "higher" if change > 10 else "lower" if change < -10 else "about the same"
-        else:
-            change, direction = float("nan"), "no baseline"
-        rows.append({
-            "bank": bank,
-            "product_family": family,
-            f"last_{months}m_mean": round(recent_mean, 1),
-            "baseline_mean": round(baseline_mean, 1) if not pd.isna(baseline_mean) else None,
-            "change_pct": round(change, 1) if not pd.isna(change) else None,
-            "vs_baseline": direction,
-            "weeks": int(len(subset)),
-        })
-
-    return TrendsContext(
-        table=pd.DataFrame(rows),
-        covered_banks=sorted(set(covered)),
-        uncovered_banks=sorted(set(captured_banks) - set(covered)),
-        window_start=cutoff if rows else None,
-        window_end=latest if rows else None,
-    )
-
-
-def context_or_none(df: pd.DataFrame, export_dir: str | Path = DEFAULT_EXPORT_DIR) -> TrendsContext | None:
-    """Best-effort: returns None when the exports are absent, never raises."""
-    try:
-        return interest_context(df, load_trends(export_dir))
-    except TrendsUnavailable:
-        return None
-
-
 # -----------------------------------------------------------------------------
 # The full Trends tab - brand search series.
 # -----------------------------------------------------------------------------
-# The module above answers one narrow question ("is interest in
-# this bank/product unusually high lately?") and feeds search_interest_context.md.
-# The export carries more: a five-year weekly series per term. That is a tab of
-# its own, and the guardrails in this file's docstring apply to all of it:
-# context, never an outcome, never regressed onto a page feature.
+# The export carries a five-year weekly series per term. The guardrails in this
+# file's docstring apply to all of it: context, never an outcome, never regressed
+# onto a page feature.
 #
 # There is deliberately NO campaign catalogue here. Matching real ad campaigns
 # to detected spikes and scoring them reads as "this campaign caused this
@@ -356,8 +215,7 @@ def display_term(term: str) -> str:
 def load_series(export_dir: str | Path = DEFAULT_EXPORT_DIR) -> pd.DataFrame:
     """Every weekly point in the export, in long format, sorted by date.
 
-    Same files as load_trends(), but without the bank/product mapping, for the
-    Trends tab's per-term series. Raises TrendsUnavailable when the export is absent.
+    Raises TrendsUnavailable when the export is absent.
     """
     frame = _read_export(export_dir)
     frame["date"] = pd.to_datetime(frame["date"], errors="coerce")
