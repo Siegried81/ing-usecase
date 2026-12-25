@@ -10,16 +10,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | icons, buttons, text |
 | background luminance | 0.61 |
 | image count | 11 |
 | image area share | 0.02 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 3,244 |
-| cta above fold | no |
 | word count | 1,825 |
 | readability band | very_hard |
 | formality score | 2 |
@@ -45,16 +42,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | text, buttons, imagery, icons, background |
 | background luminance | 0.33 |
 | image count | 18 |
 | image area share | 0.15 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 11,110 |
-| cta above fold | no |
 | word count | 1,805 |
 | readability band | hard |
 | formality score | 2 |
@@ -80,16 +74,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0.01 |
-| accent colour count | 4 |
 | accent locations | buttons, text, background |
 | background luminance | 0.3 |
 | image count | 16 |
 | image area share | 0.11 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 7,078 |
-| cta above fold | no |
 | word count | 3,306 |
 | readability band | hard |
 | formality score | 2 |
@@ -115,16 +106,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | buttons, imagery, text |
 | background luminance | 0.47 |
 | image count | 17 |
 | image area share | 0.1 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | stacked |
 | page height px | 6,387 |
-| cta above fold | no |
 | word count | 2,198 |
 | readability band | hard |
 | formality score | 2 |
@@ -150,16 +138,13 @@
 | --- | --- |
 | dominant colour | #000000 |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | imagery, background |
 | background luminance | 0.04 |
 | image count | 13 |
 | image area share | 0.17 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 15,135 |
-| cta above fold | no |
 | word count | 1,762 |
 | readability band | medium |
 | formality score | 1 |
@@ -185,16 +170,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | background, text, buttons |
 | background luminance | 0.36 |
 | image count | 12 |
 | image area share | 0.05 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 4,447 |
-| cta above fold | no |
 | word count | 2,595 |
 | readability band | very_hard |
 | formality score | 2 |
@@ -220,16 +202,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0.01 |
-| accent colour count | 4 |
 | accent locations | icons |
 | background luminance | 0.44 |
 | image count | 72 |
 | image area share | 0 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | overlaid |
 | page height px | 2,945 |
-| cta above fold | no |
 | word count | 2,315 |
 | readability band | hard |
 | formality score | 2 |
@@ -255,16 +234,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0.06 |
-| accent colour count | 4 |
 | accent locations | buttons, imagery, text |
 | background luminance | 0.52 |
 | image count | 15 |
 | image area share | 0.32 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 3,881 |
-| cta above fold | no |
 | word count | 1,653 |
 | readability band | hard |
 | formality score | 2 |
@@ -290,16 +266,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0.01 |
-| accent colour count | 4 |
 | accent locations | buttons, imagery, icons, text |
 | background luminance | 0.55 |
 | image count | 33 |
 | image area share | 0.12 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 11,149 |
-| cta above fold | no |
 | word count | - |
 | readability band | hard |
 | formality score | 1.67 |
@@ -325,16 +298,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | imagery, buttons, icons, text |
 | background luminance | 0.35 |
 | image count | 8 |
 | image area share | 0.04 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 3,775 |
-| cta above fold | no |
 | word count | - |
 | readability band | very_hard |
 | formality score | 1.33 |
@@ -360,16 +330,13 @@
 | --- | --- |
 | dominant colour | #e6f1f4 |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | buttons, imagery, background, icons, text |
 | background luminance | 0.27 |
 | image count | 21 |
 | image area share | 0.26 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 6,440 |
-| cta above fold | no |
 | word count | 1,192 |
 | readability band | hard |
 | formality score | 2 |
@@ -395,16 +362,13 @@
 | --- | --- |
 | dominant colour | #293830 |
 | brand colour share | 0.02 |
-| accent colour count | 4 |
 | accent locations | background, imagery |
 | background luminance | 0.27 |
 | image count | 29 |
 | image area share | 0.59 |
 | archetype | split_columns |
-| hero image | yes (all pages) |
 | text image layout | beside |
 | page height px | 8,005 |
-| cta above fold | no |
 | word count | 2,019 |
 | readability band | hard |
 | formality score | 2 |
@@ -430,16 +394,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | background, imagery, buttons |
 | background luminance | 0.09 |
 | image count | 10 |
 | image area share | 0.24 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | overlaid |
 | page height px | 6,615 |
-| cta above fold | no |
 | word count | 1,352 |
 | readability band | hard |
 | formality score | 2 |
@@ -465,16 +426,13 @@
 | --- | --- |
 | dominant colour | #ffffff |
 | brand colour share | 0 |
-| accent colour count | 4 |
 | accent locations | buttons, background |
 | background luminance | 0.33 |
 | image count | 5 |
 | image area share | 0.11 |
 | archetype | hero_stacked |
-| hero image | yes (all pages) |
 | text image layout | overlaid |
 | page height px | 4,290 |
-| cta above fold | no |
 | word count | 3,967 |
 | readability band | hard |
 | formality score | 2 |

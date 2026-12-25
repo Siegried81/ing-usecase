@@ -9,7 +9,7 @@
  * a 1.6in orange rule under each title, the same footer string and a page
  * number at the same coordinates. The orange rule is an accent line under a
  * title, which house style for generic decks would avoid; it is kept because
- * the deck this one sits beside uses it on all 34 slides, and consistency with
+ * the deck this one sits beside uses it on its slides, and consistency with
  * the client's established deck wins over a generic rule.
  *
  * Every figure quoted on a slide comes from outputs/web_recommendations.json,

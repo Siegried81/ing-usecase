@@ -299,10 +299,27 @@ def test_run_analysis_runs_on_a_cp1252_console(tmp_path, monkeypatch):
     run_analysis = _load("run_analysis_c", ROOT / "scripts" / "run_analysis.py")
     monkeypatch.setattr(run_analysis.reputation, "build_dashboard",
                         lambda banks: {"available": False})
-    monkeypatch.setattr(run_analysis, "context_or_none", lambda *a, **k: None)
     out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
     monkeypatch.setattr(sys, "stdout", out)
     monkeypatch.setattr(sys, "argv", ["run_analysis.py", "--dataset",
                                       str(ROOT / "data" / "fixtures" / "synthetic_sample.csv"),
                                       "--outdir", str(tmp_path), "--no-strict"])
     assert run_analysis.main() == 0
+
+
+def test_a_run_without_the_focus_bank_leaves_no_stale_focus_files(tmp_path, monkeypatch):
+    run_analysis = _load("run_analysis_focus", ROOT / "scripts" / "run_analysis.py")
+    monkeypatch.setattr(run_analysis.reputation, "build_dashboard",
+                        lambda banks: {"available": False})
+    argv = ["run_analysis.py", "--dataset", str(ROOT / "data" / "fixtures" / "synthetic_sample.csv"),
+            "--outdir", str(tmp_path), "--no-strict"]
+    focus_files = {"ing_vs_peers.csv", "02_ing_vs_peers.png", "insight_candidates.csv"}
+
+    monkeypatch.setattr(sys, "argv", argv)
+    assert run_analysis.main() == 0
+    written = {p.name for p in tmp_path.iterdir()}
+    assert focus_files | {"recurring_patterns.csv"} <= written
+
+    monkeypatch.setattr(sys, "argv", [*argv, "--focus", "nobody"])
+    assert run_analysis.main() == 0
+    assert not focus_files & {p.name for p in tmp_path.iterdir()}

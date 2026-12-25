@@ -287,6 +287,7 @@ def test_build_dashboard_covers_every_bank_when_a_key_is_present():
         dashboard = reputation.build_dashboard([("ing", "ING"), ("kbc", "KBC")], api_key="fake-key")
     assert dashboard["available"] is True
     assert set(dashboard["banks"]) == {"ing", "kbc"}
+    assert dashboard["fetched_on"] == reputation.date.today().isoformat()
 
 
 def test_bank_snapshot_finds_the_url_of_a_re_cased_headline():

@@ -16,9 +16,9 @@ The dictionary defines 104 features. The comparisons here use **32**. Nothing is
   -  4  free text / identifiers    no two pages share them
   -  8  within_language, mixed languages present not comparable across languages (comparability in the dictionary)
   -  1  within_capture_window, >1 capture date rates move - valid for the capture date only (DR-05)
-  -  8  withdrawn, measurement not the page the rule does not reproduce what the feature claims to measure
+  - 11  withdrawn, measurement not the page the rule does not reproduce what the feature claims to measure
   - 25  categorical / list         not encoded - see note below
-  -  8  no variation across banks  identical everywhere, carries no signal
+  -  5  no variation across banks  identical everywhere, carries no signal
   = 32  features used in this comparison
 ```
 

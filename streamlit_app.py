@@ -375,8 +375,10 @@ def page_analyse(df: pd.DataFrame | None, profiles: dict) -> None:  # noqa: ARG0
             )
 
     with tab5:
-        st.subheader("AI Score - six independently-measured signals")
-        st.caption("0-10 per axis, deterministic from features already in the dataset. Blank = no data, never a zero.")
+        st.subheader("AI Score - six signals")
+        st.caption("0-10 per axis, a fixed formula over features already in the dataset. Most of those features were "
+                   "labelled by a language model or a person, so read the scores as judged. "
+                   "Blank = no data, never a zero.")
         scores = _csv_or_missing("ai_score.csv", "")
         if scores is not None:
             # Bars on a fixed 0-10 scale, so every axis reads against the same
@@ -472,7 +474,7 @@ def page_profils(df: pd.DataFrame | None, profiles: dict) -> None:
     # Screenshot if available
     bank_dir = DATA.parent / "raw" / selected
     if bank_dir.is_dir():
-        pngs = list(bank_dir.glob("*.png"))
+        pngs = sorted(bank_dir.glob("*.png"))
         if pngs:
             st.subheader("Capture")
             st.image(str(pngs[0]), caption=f"{pngs[0].name}", width="stretch")
@@ -644,7 +646,7 @@ def reputation_table(banks: dict) -> pd.DataFrame:
 def page_reputation(df: pd.DataFrame | None, profiles: dict) -> None:  # noqa: ARG001 - uniform page signature, see main()
     st.title("📰 Reputation")
     st.caption(
-        "What each bank is in the news ABOUT, over the last 90 days of Belgian "
+        "What each bank is in the news ABOUT, over 90 days of Belgian "
         "coverage. Themes, never sentiment: how positively a bank is covered is "
         "a different and harder claim this project does not make."
     )
@@ -666,6 +668,8 @@ def page_reputation(df: pd.DataFrame | None, profiles: dict) -> None:  # noqa: A
     # returned (docs/pipeline.md). A failed request leaves the bank null and
     # names the reason under "failures"; only a fully answered query reads 0.
     failures = data.get("failures") or {}
+    if data.get("fetched_on"):
+        st.caption(f"News read on {data['fetched_on']}, over the 90 days before.")
     st.caption(
         "A headline count of 0 means every request was answered and nothing "
         "matched in the window - it is not evidence that a bank is absent from the news."

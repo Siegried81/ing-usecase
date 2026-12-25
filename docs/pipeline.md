@@ -41,9 +41,15 @@ Re-merge after every change to `campaigns.csv` (rate fix, CTA fix, new captures,
 re-extraction): `rubric_sheet.py merge` joins on `page_id` and produces
 `campaigns_scored.csv`, which analysis and the exporter read. Skipping it leaves
 them on stale data. `tests/test_dataset_sync.py` checks this. `page_id` is
-`{bank}_{family}_{language}_{index:02d}`: a re-collection that adds or removes a
-page renumbers the ones after it, and `merge_scores()` silently drops scores whose
-`page_id` no longer exists (the merge prints unmatched rows and unscored pages).
+`{bank}_{family}_{language}_{index:02d}`, and the number stays with the url: adding,
+removing or reordering targets renumbers no page already collected. `merge_scores()`
+drops scores whose `page_id` no longer exists (the merge prints unmatched rows and
+unscored pages).
+
+A weaker capture never replaces an earlier row, nor its files in `data/raw/`: an error
+page, or at the same quality verdict a page no model labelled or one fetched without a
+browser. The run logs the reason and the earlier capture stands. With another `--out`, snapshots go to
+`data/raw/<name>/`.
 
 ## Outputs
 
@@ -97,8 +103,8 @@ Per target in `scripts/collection_targets.yaml`; robots.txt is still checked fir
   with every number in range. `collection/quality.py` writes a verdict to
   `capture_quality`; analysis excludes `unusable` rows and says which.
 - **Overlay on the page.** Cookie modals distorted screenshot-derived features
-  (`background_luminance`, `hero_image_area_ratio`, `accent_colour_count`,
-  `brand_colour_share`, `above_fold_element_count`) on some pages; text-derived and
+  (`background_luminance`, `hero_image_area_ratio`, `brand_colour_share`,
+  `above_fold_element_count`) on some pages; text-derived and
   judged features are unaffected.
 - **Judged features.** 13 features are scored by one person, so a collected dataset
   never passes strict validation alone (hence `--no-strict` before the merge).
@@ -106,7 +112,8 @@ Per target in `scripts/collection_targets.yaml`; robots.txt is still checked fir
 ## Optional signals
 
 Both degrade instead of failing. Trends needs `search_interest/export/`, otherwise
-the tab shows an empty state. Reputation needs `NEWSAPI_KEY` and/or
+the tab shows an empty state. Without a news key, `export_web_report.py` reuses
+`outputs/reputation.json`, and both dashboards show the day it was read (`fetched_on`). A new reading needs `NEWSAPI_KEY` and/or
 `NEWSAPI_AI_KEY`; `available: true` means a key is configured, `headline_count: 0`
 means every request was answered and nothing matched, `null` means the fetch failed
 (reason in `failures`). A partial outage is listed in `fetch_errors` and not cached.

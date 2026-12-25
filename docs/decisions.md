@@ -227,7 +227,7 @@ A Kizo scan (GDPR, AI Act, ePrivacy) on 2026-11-25 listed 14 findings to review.
   against contracts; the notice says so.
 - Streamlit's visitor usage statistics are off (`.streamlit/config.toml`). They
   were on by default on the public Render dashboard. Kizo did not flag this.
-- `vite` 6.4.3 to 6.4.6 through `npm audit fix`: 0 advisories left.
+- `vite` 6.4.3 to 6.4.6: no npm advisory left.
 - Pillow stays at 12.3.0 although 13.0.0 clears its advisories: every streamlit
   release up to 1.59.2 requires `pillow<13`, and the image and CI install both
   requirement files together. Accepted risk until streamlit lifts the cap. The
@@ -407,3 +407,113 @@ point one of them at this machine or the local network. The images, frames and s
 render loads are kept away from local addresses by Chromium's own local network checks,
 and a test fails if they are turned off. The bank pages have public addresses, so no stored row and no
 measure changes.
+
+## 2026-12-25: An error page no longer replaces a good capture
+
+`run_collection.py` replaced a page's row with whatever the new run brought back, so a
+503 page took the place of a good capture and its files in `data/raw/`. A weaker capture
+now counts as a failed page, and the earlier row and its files stay. Weaker means a lower
+quality verdict or, at the same verdict, no model labels or no browser rendering where the
+earlier row has them. A first capture is recorded whatever its verdict.
+`screenshot_path` is empty when this run took no screenshot, instead of naming the file of
+an earlier run. No stored row changes.
+
+`--out` now defaults to `data/processed/campaigns.csv`, the file the analysis starts from.
+It was `real_captures.csv`, which nothing reads. With any other `--out`, the snapshots go
+to `data/raw/<name>/`: a trial run used to replace the files of the main dataset.
+
+## 2026-12-25: `cta_above_fold` is withdrawn
+
+It looks for a call to action among the first five links or buttons of the HTML. On a bank
+page those are menu links: the same test page scores True with four menu links and False
+with five, and all 51 captured pages score False. It joins `CAPTURE_INVALID_FEATURES` and
+leaves the bank profiles. A real answer needs the position of the button in the rendered
+page, so a new collection.
+
+ING's position (0.400), the distances and the 32 compared features do not change: a column
+with one value was already left out. The accounting reads 9 withdrawn and 7 without
+variation, instead of 8 and 8. The two generated campaigns show 80% of their targets hit
+instead of 83%, because the web report leaves withdrawn features out of that score.
+
+`run_analysis.py` now writes `insight_candidates.csv` (ING's largest gaps with the pages
+behind them, FR-10) and `recurring_patterns.csv` (features that move together, BO-04). Both
+functions existed and only the tests called them. Pairs where one feature is counted inside
+the other (an AIDA stage and the AIDA score, the hero image and the total image area) are
+left out: they move together by arithmetic.
+
+## 2026-12-25: Regions Google refused, and what the AI Score rests on
+
+`scripts/geo_trends.py` wrote an empty value for a bank Google Trends refused to answer
+for. That erased the last good reading, and the Analysis tab crashed on it. The earlier
+value is now kept and named in the console; each bank is scaled on its own peak, so
+readings from two runs can sit side by side. The current file is complete and unchanged.
+
+The Analysis tab and the Streamlit dashboard said the AI Score involves "no model opinion"
+or is "independently measured". The formulas are fixed,
+but seven of its nine inputs are labelled by a model and one by a person. The text now
+says so. No score changes.
+
+## 2026-12-25: The generated site fits a phone
+
+At 375 px wide, every generated page scrolled 15 px sideways: the search box kept its
+natural width. It can now shrink, and so can the illustration when its file is missing.
+Checked on ten pages at six widths, 320 to 1000 px. Sites generated earlier keep the old stylesheet until they are generated again.
+
+The browser tests also run on Playwright's Chromium when Chrome is missing, as in the
+Docker image, where four of them were skipped.
+
+## 2026-12-25: The walkthrough video is recorded again
+
+`Banking_Campaigns_Comparator_v2.mp4` dated from September and gave ING 0.41 on 33
+features. It now shows the current run: 0.40 on 32 features, and the current three top
+recommendations. The voice is synthetic. The bank profiles round their numbers on screen,
+the Reputation tab shows bank names instead of keys, and the scope banner shows both
+capture dates. No measure changes.
+
+## 2026-12-25: `hero_image_present` and `accent_colour_count` are withdrawn
+
+Both give one value on all 51 pages because of their rule. `hero_image_present` says yes
+as soon as a page has any image: Crelan's largest one covers 0.4% of the first screen.
+`hero_image_area_ratio` measures the real size and stays. `accent_colour_count` reduces
+the screenshot to five colours and takes one off, so it is always 4. They join
+`CAPTURE_INVALID_FEATURES` and leave the bank profiles.
+
+ING's position (0.400), the distances and the 32 compared features do not change. The
+accounting reads 11 withdrawn and 5 without variation, instead of 9 and 7. The two generated
+campaigns show 75% of their targets hit instead of 80%, for the same reason as above.
+
+Two counting rules are corrected in `urgency_marker_count`. "Tot en met 31 december" and
+"valid until 31 December" counted twice, and "jusqu’au" with a typographic apostrophe was
+missed. Measured again on the 51 stored pages: no value changes.
+
+`category_comparison` gave an effect size of 0 when the two groups differ and neither has
+any spread, which reads as "no difference". It now gives 8, the largest gap the project
+accepts as plausible, with the sign of the difference. No current feature is in that case.
+
+`export_web_report.py` keeps `outputs/reputation.json` when no news key is set. It used to
+empty the Reputation tab.
+
+## 2026-12-25: The per-product search code is removed
+
+The search export only holds brand sheets, so the code joining Google searches to a bank's
+product matched nothing and `outputs/search_interest_context.md` always said so. The code,
+its output and its tests are removed, with the 129 per-call CSV dumps in
+`search_interest/data/` that nothing reads. They stay in git history, and the collectors
+now write their dumps to ignored folders. The Trends tab and every figure are unchanged.
+
+## 2026-12-25: The search_interest documents are in English
+
+The pipeline note, the brand export and the term report were in French, and the note still
+described 9 banks on 3 sheets. All three are in English and the note describes the current
+14 banks on 5 sheets. Their generators write English too; the tables are unchanged.
+`limitations.md` names the pages of an earlier capture date only when there are five or
+fewer, and gives their number otherwise. No figure changes.
+
+## 2026-12-25: The news reading carries its date
+
+`outputs/reputation.json` now holds `fetched_on`, and the React and Streamlit dashboards
+show it. An export without a news key reuses the last reading, which looked current. The
+stored one is from 2026-11-16. No count changes.
+
+`run_collection.py` stops before scraping when the targets file lists a url twice: rows
+are merged on url, so a failed first copy could lose its good row.

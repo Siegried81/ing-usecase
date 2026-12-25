@@ -464,6 +464,8 @@ export interface BankReputation {
 
 export interface ReputationPayload {
   available: boolean;
+  /** Day the news was read (YYYY-MM-DD): an export without a key reuses an older reading. */
+  fetched_on?: string;
   /** null = no result (every request failed, or classification failed). A real zero
    *  is a snapshot with headline_count 0. */
   banks: Record<string, BankReputation | null>;
@@ -476,7 +478,7 @@ export interface ReputationPayload {
  * to the exports. regions: e.g. {"Bruxelles": 100, "Région Flamande": 74}. */
 export interface GeoTrendsBank {
   name: string;
-  regions: Record<string, number>;
+  regions: Record<string, number> | null;
 }
 
 export interface GeoTrendsPayload {

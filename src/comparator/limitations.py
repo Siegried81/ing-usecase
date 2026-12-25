@@ -142,10 +142,11 @@ def assess(
             latest = dates.max()
             older = usable.loc[dates < latest, "page_id"].astype(str).tolist()
             excluded = capture_window_excluded_features(fd, usable)
+            # Past a handful, the ids fill the page and nobody reads them.
+            named = f" ({', '.join(older)})" if len(older) <= 5 else ""
             material.append(
-                f"Pages come from **{dates.nunique()} capture dates**. {len(older)} page(s) "
-                f"({older}) predate the latest capture ({latest.date()}), usually because a rerun failed "
-                f"for them and their earlier row was kept. {len(excluded)} within_capture_window "
+                f"Pages come from **{dates.nunique()} capture dates**. {len(older)} page(s)"
+                f"{named} predate the latest capture ({latest.date()}). {len(excluded)} within_capture_window "
                 f"feature(s) ({excluded}) are excluded from every cross-bank comparison while that "
                 "is true. Recollect those pages to bring them back."
             )
@@ -202,15 +203,20 @@ def assess(
         "as how hard a page cross-sells."
     )
 
-    # Eight features are withdrawn in analysis.CAPTURE_INVALID_FEATURES. They are
+    # Eleven features are withdrawn in analysis.CAPTURE_INVALID_FEATURES. They are
     # named here because a reader of this file alone would otherwise see a
     # complete-looking dataset and assume every column in it was compared.
     standing.append(
-        "**Eight features are measured but never compared.** `cta_count` and "
+        "**Eleven features are measured but never compared.** `cta_count` and "
         "`cta_contrast_ratio` are withdrawn because no counting rule reproduced a "
         "human count of calls to action across fourteen banks: navigation, several "
         "links pointing at one target, and clickable product cards are marked up "
         "differently by every bank, so the number reports the markup convention. "
+        "`cta_above_fold` is withdrawn because it looks for a call to action among the "
+        "first five links of the HTML, which are menu links on a real page: it says no "
+        "on every page captured, wherever the button is. "
+        "`hero_image_present` is withdrawn because it says yes as soon as a page has any "
+        "image, and `accent_colour_count` because its rule gives 4 on every page. "
         "`has_animation` and `animated_asset_count` are withdrawn because the rule "
         "asks whether the stylesheet declares an animation, not whether the page "
         "moves: across the compared pages exactly one carries real motion. "
@@ -251,7 +257,7 @@ def assess(
     standing.append(
         "**Three captures were taken with a cookie-consent modal over the page.** "
         "Argenta, BNP Paribas Fortis and Crelan. Their screenshot-derived features "
-        "(`background_luminance`, `hero_image_area_ratio`, `accent_colour_count`, "
+        "(`background_luminance`, `hero_image_area_ratio`, "
         "`brand_colour_share` and `above_fold_element_count`) describe the modal "
         "rather than the page beneath it, which is why those three report a "
         "near-zero hero area. Text-derived and judged features are unaffected, so "

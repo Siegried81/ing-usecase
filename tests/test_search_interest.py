@@ -86,7 +86,7 @@ def test_two_banks_of_one_sheet_never_share_a_line_style(app, cfg):
 
 # --- the exported methodology text -------------------------------------------
 def test_export_prose_counts_banks_and_sheets_from_the_config(monkeypatch, cfg):
-    """The text said "9 banques" and "3 fiches" whatever the config held."""
+    """The text used to give the same two counts whatever the config held."""
     export = _load("si_export", "export/export_common.py", monkeypatch)
     conn = sqlite3.connect(":memory:")
     conn.executescript((SI / "db" / "schema.sql").read_text(encoding="utf-8"))
@@ -98,10 +98,10 @@ def test_export_prose_counts_banks_and_sheets_from_the_config(monkeypatch, cfg):
     text = export.build_markdown(conn, "t.csv", "s.csv", 1, 1)
 
     panel_banks = {t["bank"] for p in cfg.PRODUCTS for t in p["terms"]}
-    assert f"des {len(panel_banks)} banques du panel" in text
-    assert f"réparties sur {len(cfg.PRODUCTS)} fiches" in text
-    assert f"somme_{len(panel_banks)}_banques" in text
-    assert "9 banques" not in text and "3 fiches" not in text
+    assert f"the {len(panel_banks)} banks in the panel" in text
+    assert f"spread over {len(cfg.PRODUCTS)} sheets" in text
+    for event in cfg.KNOWN_EVENTS:
+        assert event["label_en"] in text
     for sheet in cfg.PRODUCTS:
         assert f"`{sheet['product_id']}`" in text
 

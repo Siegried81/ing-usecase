@@ -168,7 +168,7 @@ export default function App() {
 
       {tab === "reputation" && (
         <div className="wrap">
-          <Reputation reputation={report.reputation} />
+          <Reputation reputation={report.reputation} banks={report.banks} />
         </div>
       )}
 
@@ -271,7 +271,7 @@ export default function App() {
 
         <Section
           title="AI Score"
-          lede="Six independently-measured signals, 0-10, computed directly from the dictionary - no model opinion involved. A blank cell means no data, never a zero."
+          lede="Six signals, 0-10, each a fixed formula over features already in the dataset. Most of those features were labelled by a language model or a person, so read the scores as judged. A blank cell means no data, never a zero."
         >
           <AiScoreRadar banks={report.banks} axes={report.aiScoreAxes} focusKey={focusBank?.key ?? ""} />
         </Section>

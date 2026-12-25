@@ -19,8 +19,21 @@ from comparator.geo_trends import build_geo_dashboard
 DEFAULT_OUT = Path("outputs/geo_trends.json")
 
 
+def merge_with_earlier(results: dict, out: Path) -> dict:
+    """This run's regions, with the earlier file's for a bank Google refused this time.
+
+    Each bank is scaled on its own peak, so two banks from different runs mix safely.
+    A refused call returns None, and writing it would lose the last good reading.
+    """
+    earlier = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
+    kept = [bank for bank, regions in results.items() if regions is None and earlier.get(bank)]
+    if kept:
+        print(f"  no answer this time, earlier values kept: {', '.join(kept)}")
+    return {bank: regions or earlier.get(bank) for bank, regions in results.items()}
+
+
 def main() -> int:
-    results = build_geo_dashboard()
+    results = merge_with_earlier(build_geo_dashboard(), DEFAULT_OUT)
     DEFAULT_OUT.parent.mkdir(parents=True, exist_ok=True)
     DEFAULT_OUT.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
 

@@ -811,8 +811,8 @@ a{color:inherit;text-decoration:none}
 .masthead{background:#000;border-bottom:1px solid var(--line);padding-top:14px}
 .masthead-in{display:flex;align-items:center;gap:20px;padding-bottom:12px}
 .logo img{height:34px;display:block}
-.search{flex:1;display:flex;align-items:center;background:#232329;border:1px solid #4a4a55;border-radius:999px;padding:8px 16px;max-width:520px}
-.search input{flex:1;background:none;border:0;color:#fff;font-size:14px;outline:none}
+.search{flex:1;min-width:0;display:flex;align-items:center;background:#232329;border:1px solid #4a4a55;border-radius:999px;padding:8px 16px;max-width:520px}
+.search input{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:14px;outline:none}
 .search input::placeholder{color:#c7c8cf}
 .search span{color:var(--orange)}
 .actions{display:flex;align-items:center;gap:18px;font-size:14px;white-space:nowrap}
@@ -824,6 +824,7 @@ a{color:inherit;text-decoration:none}
 .mainnav a.active{color:#fff;font-weight:700;box-shadow:inset 0 -3px 0 var(--orange)}
 .hero{background:radial-gradient(1200px 500px at 80% -10%,#241606 0,#000 60%);padding:56px 0 44px}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero-grid>*{min-width:0}
 .eyebrow{color:#ff8a3d;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px}
 .hero h1{font-size:clamp(34px,5vw,58px);line-height:1.05;letter-spacing:-.02em;margin:10px 0 14px}
 .lede{color:var(--muted);font-size:19px;max-width:52ch;margin:0 0 24px}

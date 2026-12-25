@@ -16,6 +16,7 @@ import pandas as pd
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.spatial.distance import squareform
 
+from comparator.derive import AIDA_STAGES
 from comparator.dictionary import FeatureDictionary, load_dictionary
 from comparator.schema import parse_list
 
@@ -79,9 +80,19 @@ FREE_TEXT_FEATURES = {"meta_title", "primary_product", "dominant_colour_hex", "r
 # people_present / dominant_image_type / imagery_register: the labelling model
 # receives the page text and an image count, never an image, so its answer is a
 # guess from the copy. It said people were present on 45 of 51 pages.
+# cta_above_fold: the rule asks whether a call to action is among the first five
+# <a>/<button> elements of the HTML, and menu links take those places. A page with
+# five menu links scores False wherever its button sits: all 51 pages do.
+# hero_image_present: true as soon as the page has any image or an og:image tag,
+# whatever its size or place. hero_image_area_ratio measures the real thing.
+# accent_colour_count: the screenshot is reduced to five colours and one is taken
+# off, so every page scores 4.
 CAPTURE_INVALID_FEATURES = {
     "cta_count",
     "cta_contrast_ratio",
+    "cta_above_fold",
+    "hero_image_present",
+    "accent_colour_count",
     "has_animation",
     "animated_asset_count",
     "has_comparison_table",
@@ -619,14 +630,20 @@ def category_comparison(
         if len(a) < 2 or len(b) < 2:
             continue
         pooled = np.sqrt(((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2))
-        d = (b.mean() - a.mean()) / pooled if pooled > 1e-9 else 0.0
+        difference = b.mean() - a.mean()
+        if pooled > 1e-9:
+            d = difference / pooled
+        else:
+            # No spread inside either group: d is infinite when the means differ. The
+            # cap ranks a perfect split first; 0 would say there is no difference.
+            d = float(np.sign(difference)) * MAX_PLAUSIBLE_SD if abs(difference) > 1e-9 else 0.0
         rows.append(
             {
                 "feature": feature,
                 "dimension": fd[feature].dimension,
                 "traditional_mean": a.mean(),
                 "challenger_mean": b.mean(),
-                "difference": b.mean() - a.mean(),
+                "difference": difference,
                 "effect_size_d": d,
                 "n_traditional": len(a),
                 "n_challenger": len(b),
@@ -796,6 +813,13 @@ def nearest_neighbours(
 # simplest honest way to surface that without claiming causation or
 # significance - same descriptive-only posture as the rest of this module
 # (PRD risk R-03, see module docstring).
+# Pairs where one feature is counted inside the other: they correlate by
+# arithmetic, which says nothing about how banks build a page.
+_CONTAINED_PAIRS = {frozenset((stage, "aida_coverage_score")) for stage in AIDA_STAGES} | {
+    frozenset(("hero_image_area_ratio", "total_image_area_ratio")),
+}
+
+
 def recurring_patterns(
     df: pd.DataFrame,
     fd: FeatureDictionary | None = None,
@@ -819,6 +843,8 @@ def recurring_patterns(
             if a == b or (b, a) in seen:
                 continue
             seen.add((a, b))
+            if frozenset((a, b)) in _CONTAINED_PAIRS:
+                continue
             value = corr.loc[a, b]
             if pd.isna(value) or abs(value) < min_abs_corr:
                 continue
@@ -834,7 +860,7 @@ def recurring_patterns(
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-    return out.reindex(out["correlation"].abs().sort_values(ascending=False).index).reset_index(drop=True)
+    return out.reindex(out["correlation"].abs().sort_values(ascending=False, kind="stable").index).reset_index(drop=True)
 
 
 # -----------------------------------------------------------------------------
@@ -1013,7 +1039,7 @@ def insight_candidates(
         if rows.empty or "page_id" not in rows.columns:
             return []
         ascending = direction == "below peers"
-        return rows.sort_values(feature, ascending=ascending)["page_id"].head(2).tolist()
+        return rows.sort_values(feature, ascending=ascending, kind="stable")["page_id"].head(2).tolist()
 
     candidates["example_page_ids"] = [
         example_pages(row["feature"], row["direction"]) for _, row in candidates.iterrows()

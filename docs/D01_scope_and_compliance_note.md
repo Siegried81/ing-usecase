@@ -72,6 +72,5 @@ Two still need a real answer:
 - **Q-05**: can the repository be public? Decided "internal only" by the team,
   never confirmed by ING.
 - **Q-06**: does ING prefer a tool or process for web collection? Never asked. We
-  applied our own reading of LC-04 ("no bot-detection evasion"). The README's
-  remark that getting past a CDN block "would need IP rotation" is that
-  reading, not a quote from the brief.
+  applied our own reading of LC-04 ("no bot-detection evasion"): a normal visible
+  browser is allowed, anything that hides who is asking is not.

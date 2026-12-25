@@ -207,7 +207,8 @@ def _count_urgency_markers(text: str, language: str) -> int:
     "beperkt". Its end stays open, so "beperkte" and "temporairement" count.
     "Assurance temporaire" is term life insurance, a product name in menus.
     """
-    lowered = text.lower()
+    # Sites also write "jusqu’au" with a typographic apostrophe.
+    lowered = text.lower().replace("’", "'")
     counted_spans: list[tuple[int, int]] = []
     for term in _URGENCY_MARKERS[language]:
         for found in re.finditer(r"(?<!\w)" + re.escape(term), lowered):
@@ -216,11 +217,13 @@ def _count_urgency_markers(text: str, language: str) -> int:
             counted_spans.append(found.span())
 
     total = len(counted_spans)
-    for preposition in _DEADLINE_PREPOSITIONS[language]:
+    # Longest first, so "tot en met 31 december" is not counted again as "tot".
+    for preposition in sorted(_DEADLINE_PREPOSITIONS[language], key=len, reverse=True):
         for found in _whole_word(preposition).finditer(lowered):
             already = any(lo <= found.start() < hi for lo, hi in counted_spans)
             if not already and _DATE_RE.search(lowered[found.end(): found.end() + _DEADLINE_WINDOW]):
                 total += 1
+                counted_spans.append(found.span())
     return total
 
 

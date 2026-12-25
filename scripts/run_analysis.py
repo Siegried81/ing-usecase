@@ -25,9 +25,11 @@ from comparator.analysis import (
     family_options,
     feature_accounting,
     ing_vs_peers,
+    insight_candidates,
     lever_frequency,
     nearest_neighbours,
     positioning_axis,
+    recurring_patterns,
     render_accounting,
     scope_to_family,
     similarity_matrix,
@@ -46,7 +48,6 @@ from comparator.limitations import render as render_limitations
 from comparator.profiles import build_all, render_all_markdown
 from comparator.report import build_chart_report
 from comparator.schema import read_dataset
-from comparator.trends import context_or_none
 
 DEFAULT_DATASET = Path("data/processed/campaigns.csv")
 DEFAULT_OUTDIR = Path("outputs")
@@ -74,11 +75,6 @@ def main() -> int:
         help="restrict the comparison to one product family (DR-04). Pooling families "
              "confounds every cross-bank difference with the product. Use 'auto' to pick "
              "the family with banks on both sides of the traditional/challenger split.",
-    )
-    parser.add_argument(
-        "--trends-dir", type=Path, default=None,
-        help="search_interest/export directory. Adds search-interest CONTEXT "
-             "for ING/KBC/CBC. Skipped silently when absent.",
     )
     parser.add_argument(
         "--no-strict", action="store_true",
@@ -242,6 +238,9 @@ def main() -> int:
     _header(f"5. {args.focus.upper()} against its peers (BO-01)")
     if not positioning.has_focus:
         print(f"  skipped - no usable {args.focus} page. See outputs/limitations.md.")
+        # Otherwise an earlier run's files would sit there looking current.
+        for name in ("ing_vs_peers.csv", "02_ing_vs_peers.png", "insight_candidates.csv"):
+            (args.outdir / name).unlink(missing_ok=True)
         deviations = None
     else:
         deviations = ing_vs_peers(banks_df, fd, focus=args.focus)
@@ -254,6 +253,17 @@ def main() -> int:
         deviation_chart(deviations, args.outdir / "02_ing_vs_peers.png",
                         focus=args.focus, top_n=args.top_n, note=note)
 
+        # --- 5b. FR-10: the gaps worth arguing, with the pages behind them ---
+        _header("5b. Insight candidates and their source pages (FR-10)")
+        candidates = insight_candidates(banks_df, fd, focus=args.focus)
+        if candidates.empty:
+            print("  no reportable gap is large enough")
+        else:
+            candidates["example_page_ids"] = candidates["example_page_ids"].map(", ".join)
+            print(candidates.to_string(index=False, float_format=lambda v: f"{v:,.2f}",
+                                       columns=["feature", "gap_sd", "example_page_ids"]))
+        candidates.to_csv(args.outdir / "insight_candidates.csv", index=False)
+
     # --- 6. traditional vs challenger ----------------------------------------
     _header("6. Traditional vs challenger")
     comparison = category_comparison(banks_df, fd)
@@ -264,6 +274,13 @@ def main() -> int:
     ))
     comparison.to_csv(args.outdir / "category_comparison.csv", index=False)
     category_effect_chart(comparison, args.outdir / "03_category_separation.png", top_n=args.top_n, note=note)
+
+    # --- 6b. BO-04 recurring patterns ------------------------------------------
+    _header("6b. Features that move together across pages (BO-04)")
+    patterns = recurring_patterns(banks_df, fd)
+    print(patterns.head(args.top_n).to_string(index=False, float_format=lambda v: f"{v:,.2f}")
+          if not patterns.empty else "  none above the threshold")
+    patterns.to_csv(args.outdir / "recurring_patterns.csv", index=False)
 
     # --- 7. BO-03 similarity -------------------------------------------------
     _header("7. Which banks communicate alike (BO-03)")
@@ -324,26 +341,9 @@ def main() -> int:
             print(f"  [{label}] {flat[:150]}")
     print(f"  -> {args.outdir / 'limitations.md'}")
 
-    # --- 11. search-interest context (the Google Trends benchmark) ---------
-    # CONTEXT, never an outcome. See src/comparator/trends.py for
-    # why joining this to page features would be the worst error available to us.
-    _header("11. Search interest context (the search-interest benchmark)")
-    trends_ctx = (context_or_none(banks_df, args.trends_dir) if args.trends_dir
-                  else context_or_none(banks_df))
-    if trends_ctx is None:
-        print("  exports not present - skipped. Nothing else is affected.")
-    else:
-        print(trends_ctx.render())
-        (args.outdir / "search_interest_context.md").write_text(
-            "# Search interest context\n\n"
-            "> Google Trends, via the search_interest pipeline. **Context, not performance.**\n"
-            "> This is what people searched for, not what any campaign achieved, and the\n"
-            "> pages captured are today's pages - not the pages live during any earlier movement in search interest.\n\n"
-            "```\n" + trends_ctx.render() + "\n```\n", encoding="utf-8")
-
-    # --- 11b. bank reputation (NewsAPI, optional) -----------------------------
-    # Optional and degrades gracefully, like the trends step above. Themes only, never sentiment - see comparator/reputation.py.
-    _header("11b. Bank reputation (NewsAPI, optional)")
+    # --- 11. bank reputation (NewsAPI, optional) -----------------------------
+    # Optional and degrades gracefully. Themes only, never sentiment - see comparator/reputation.py.
+    _header("11. Bank reputation (NewsAPI, optional)")
     # (key, display name): the name is what the news search looks for, so it
     # must be "BNP Paribas Fortis", never the key "bnp_paribas_fortis".
     rep_banks = [(b, display_name(b)) for b in sorted(banks_df["bank"].unique())]

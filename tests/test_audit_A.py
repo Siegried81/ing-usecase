@@ -39,17 +39,14 @@ def test_combined_export_is_not_counted_twice(tmp_path):
     pd.DataFrame(ing).to_csv(tmp_path / "ing_trends_data.csv", index=False)
     pd.DataFrame(kbc).to_csv(tmp_path / "kbc_trends_data.csv", index=False)
 
-    loaded = trends.load_trends(tmp_path)
-
-    assert len(loaded) == 120
     assert len(trends.load_series(tmp_path)) == 120
 
 
-def test_load_trends_falls_back_to_per_bank_files(tmp_path):
+def test_load_series_falls_back_to_per_bank_files(tmp_path):
     pd.DataFrame(_rows("ING", "compte_epargne")).to_csv(tmp_path / "ing_trends_data.csv", index=False)
     pd.DataFrame(_rows("KBC", "compte_a_vue")).to_csv(tmp_path / "kbc_trends_data.csv", index=False)
 
-    assert len(trends.load_trends(tmp_path)) == 120
+    assert len(trends.load_series(tmp_path)) == 120
 
 
 def test_bank_display_matches_the_canonical_bank_names():
@@ -220,12 +217,14 @@ def _serve(handler) -> http.server.HTTPServer:
 def _chrome():
     sync_api = pytest.importorskip("playwright.sync_api")
     manager = sync_api.sync_playwright().start()
-    try:
-        browser = manager.chromium.launch(channel="chrome")
-    except Exception:
-        manager.stop()
-        pytest.skip("no local Chrome to drive")
-    return manager, browser
+    # The Docker image and a plain Playwright install have Chromium, not Chrome.
+    for channel in ("chrome", None):
+        try:
+            return manager, manager.chromium.launch(channel=channel), channel
+        except sync_api.Error:
+            continue
+    manager.stop()
+    pytest.skip("no Chrome or Chromium to drive")
 
 
 def _redirecting_servers(target_robots: bytes):
@@ -261,7 +260,7 @@ def _redirecting_servers(target_robots: bytes):
 
 
 def test_render_refuses_a_redirect_whose_target_disallows_robots(monkeypatch):
-    manager, browser = _chrome()
+    manager, browser, channel = _chrome()
     browser.close()
     manager.stop()
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -270,7 +269,7 @@ def test_render_refuses_a_redirect_whose_target_disallows_robots(monkeypatch):
     server_a, server_b = _redirecting_servers(b"User-agent: *\nDisallow: /\n")
     try:
         with pytest.raises(ScrapingNotAllowed):
-            render.render(f"http://127.0.0.1:{server_a.server_port}/start", channel="chrome",
+            render.render(f"http://127.0.0.1:{server_a.server_port}/start", channel=channel,
                           timeout_ms=10_000)
     finally:
         server_a.shutdown()
@@ -279,7 +278,7 @@ def test_render_refuses_a_redirect_whose_target_disallows_robots(monkeypatch):
 
 
 def test_render_still_follows_a_redirect_whose_target_allows_robots(monkeypatch):
-    manager, browser = _chrome()
+    manager, browser, channel = _chrome()
     browser.close()
     manager.stop()
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -287,7 +286,7 @@ def test_render_still_follows_a_redirect_whose_target_allows_robots(monkeypatch)
     compliance.clear_cache()
     server_a, server_b = _redirecting_servers(b"User-agent: *\nAllow: /\n")
     try:
-        result = render.render(f"http://127.0.0.1:{server_a.server_port}/start", channel="chrome",
+        result = render.render(f"http://127.0.0.1:{server_a.server_port}/start", channel=channel,
                                timeout_ms=10_000)
     finally:
         server_a.shutdown()
@@ -300,7 +299,7 @@ def test_render_still_follows_a_redirect_whose_target_allows_robots(monkeypatch)
 def test_the_browser_keeps_a_page_away_from_local_addresses(monkeypatch):
     """Cross-origin assets skip our gate on purpose; Chrome's local network checks
     stop them. This fails if a browser or launch option ever turns those off."""
-    manager, browser = _chrome()
+    manager, browser, channel = _chrome()
     browser.close()
     manager.stop()
     asked = {"page": [], "inside": []}
@@ -328,7 +327,7 @@ def test_the_browser_keeps_a_page_away_from_local_addresses(monkeypatch):
     monkeypatch.setattr(compliance, "_refuse_private_host", lambda url: None)  # the servers are local
     compliance.clear_cache()
     try:
-        result = render.render(f"http://127.0.0.1:{page.server_port}/start", channel="chrome", timeout_ms=10_000)
+        result = render.render(f"http://127.0.0.1:{page.server_port}/start", channel=channel, timeout_ms=10_000)
     finally:
         page.shutdown()
         inside.shutdown()
@@ -339,7 +338,7 @@ def test_the_browser_keeps_a_page_away_from_local_addresses(monkeypatch):
 
 
 def test_measurement_counts_visible_hero_area_and_each_picture_once():
-    manager, browser = _chrome()
+    manager, browser, channel = _chrome()
     try:
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         gif = "data:image/gif;base64,R0lGODlhAQABAAAAACw="
@@ -443,6 +442,10 @@ def test_a_tax_free_rate_is_a_rate():
     ("Une assurance-vie temporaire", "fr", 0),
     ("Assurances\xa0temporaires", "fr", 0),
     ("Offre temporaire", "fr", 1),
+    ("Geldig tot en met 31 december 2026", "nl", 1),
+    ("Offer valid until 31 December 2026", "en", 1),
+    ("Valable jusqu’au 31 décembre 2026", "fr", 1),
+    ("Before 1 May, or by 3 June", "en", 2),
 ])
 def test_urgency_terms_start_a_word_and_are_not_product_names(text, language, expected):
     assert scraper._count_urgency_markers(text, language) == expected
@@ -486,3 +489,23 @@ def test_unreadable_values_are_reported_when_they_become_missing():
     warnings = schema.validate(coerced, fd).warnings
     assert any(w.startswith("rate_value_pct: 1 value(s)") for w in warnings)
     assert any(w.startswith("has_animation: 1 value(s)") for w in warnings)
+
+
+def test_the_generated_site_does_not_overflow_a_phone():
+    """The search box keeps its natural width unless told it may shrink."""
+    from comparator import site_generator as sg
+
+    content = sg.PageContent(
+        slug="index", page_title="t", meta_description="m", disclaimer="d",
+        hero=sg.Hero(eyebrow="e", headline="Save with ING", subheading="s", primary_cta="Open an account"))
+    html = sg.render_page(content, "en").replace("</head>", f"<style>{sg.ASSETS_CSS}</style></head>")
+    manager, browser, _channel = _chrome()
+    try:
+        page = browser.new_page(viewport={"width": 320, "height": 800})
+        page.route("**/*", lambda route: route.abort())
+        page.set_content(html)
+        root = "document.documentElement"
+        assert page.evaluate(f"{root}.scrollWidth - {root}.clientWidth") <= 0
+    finally:
+        browser.close()
+        manager.stop()

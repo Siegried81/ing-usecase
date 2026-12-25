@@ -94,10 +94,11 @@ GUARDRAIL_BLOCKED_FEATURES = {
 
 
 # cta_above_fold and disclaimer_present are appended to both variants as
-# rubric-driven fixes. cta_above_fold is also a real traditional/challenger
-# differentiator (see fixtures.py ARCHETYPES), so it could land in the movable
-# features too and be added to the specs twice, double-counting it in the
-# scorecard and in hit_rate(). They are excluded from the movable list.
+# rubric-driven fixes. If one also landed in the movable features it would be
+# added to the specs twice and double-counted in the scorecard and in
+# hit_rate(), so they are excluded from the movable list. cta_above_fold is
+# withdrawn from the bank comparison (analysis.CAPTURE_INVALID_FEATURES), but its
+# rule holds here: a generated page has no menu before its first button.
 RUBRIC_FIXED_FEATURES = {"cta_above_fold", "disclaimer_present"}
 
 

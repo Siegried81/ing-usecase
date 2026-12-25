@@ -1,4 +1,4 @@
-# Model-written score sheets — reference only, NEVER a rater
+# Model-written score sheets: for reference, never a rater
 
 These are model output. They are kept so the "can a model do the judged
 scoring?" question can be answered with a measurement instead of an opinion,
@@ -11,7 +11,7 @@ columns in the dataset come from one human sheet, by one named person.
 | File | Written by | Judged features it filled | Exact agreement with the human sheet |
 | --- | --- | --- | --- |
 | `deepseek_flash.csv` | the project's pinned model, text only | **1 of 13** (`formality_score`) | 6% (n=51) |
-| `claude.csv` | a vision-capable model | 13 of 13 | 41% (n=608) |
+| `claude.csv` | a vision-capable model | 13 of 13 | 40% (n=620) |
 | `vision_proposed.csv` | a vision model, as proposals | 13 of 13 | 49% (n=591) |
 
 Why deepseek filled only one: 12 of the 13 judged features are declared in

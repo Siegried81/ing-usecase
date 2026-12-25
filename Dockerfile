@@ -4,7 +4,7 @@
 #
 # It carries everything: collection (Playwright + Chromium), analysis,
 # generation, the Streamlit operator dashboard and the FastAPI backend. That
-# makes it big (~1.5 GB, most of it the browser). If you only need to look at
+# makes it big (~2 GB, mostly the Python packages and the browser). If you only need to look at
 # results, the analysis stage alone needs neither Chromium nor a key.
 #
 # No secret is baked in. The LLM and news API keys are read from the
@@ -107,9 +107,7 @@ CMD ["streamlit", "run", "streamlit_app.py", \
 #     python3 scripts/run_collection.py --config scripts/collection_targets.yaml \
 #       --method headless --out data/processed/campaigns.csv
 #
-# --out is explicit on purpose: the script's own default is real_captures.csv,
-# which is NOT the file the analysis reads. Omitting it collects successfully
-# and changes nothing downstream, which is a confusing way to lose an hour.
+# campaigns.csv is also the script's default --out: the file the analysis reads.
 #
 # The test suite (no network - it passes with sockets disabled):
 #   docker run --rm ing-comparator python3 -m pytest tests/ -q

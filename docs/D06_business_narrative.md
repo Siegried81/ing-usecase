@@ -45,8 +45,8 @@ with 4 challenger pages, so ING and KBC, with three pages each, weigh more:
 - Page brightness: traditional 0.43, challenger 0.17 (d = -2.36).
 - Shows a rate: 0% against 50% (d = +2.00).
 - Frames tiers as a subscription (`subscription_style_framing`): 0% against 50% (d = +2.00).
-- Expat targeting: 7% against 50% (d = +1.23).
 - Hero image area ratio: 0.25 against 0.62 (d = +1.49).
+- Expat targeting: 7% against 50% (d = +1.23).
 
 ## 4. ING reaches its audiences page by page
 
@@ -76,7 +76,8 @@ Revolut, N26 and bunq. This is search interest, not campaign performance.
   (every bank falls in the same word-count band, and the animation feature is
   withdrawn), and "ING no longer places text next to picture" is not supported
   ("beside" is still its most common layout).
-- `cta_count`, `cta_contrast_ratio`, `has_animation`, `animated_asset_count`,
+- `cta_count`, `cta_contrast_ratio`, `cta_above_fold`, `hero_image_present`,
+  `accent_colour_count`, `has_animation`, `animated_asset_count`,
   `has_comparison_table`, `people_present`, `dominant_image_type` and
   `imagery_register` are withdrawn (see `docs/decisions.md`). Do not quote them.
 - The point to take into the room: ING's page stacks urgency, persuasion, digital

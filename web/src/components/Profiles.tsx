@@ -138,6 +138,9 @@ function ProfileTable({ title, rows }: { title: string; rows: Record<string, unk
   );
 }
 
+/** Bank means carry fifteen decimals; the screen shows three, or none from 100 up. */
+const rounded = (n: number) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 1000) / 1000);
+
 function KeyValue({ rows }: { rows: [string, unknown][] }) {
   if (rows.length === 0) return <div className="muted-note">No data.</div>;
   return (
@@ -146,7 +149,7 @@ function KeyValue({ rows }: { rows: [string, unknown][] }) {
         {rows.map(([k, v]) => (
           <tr key={k}>
             <th>{k}</th>
-            <td>{format(v)}</td>
+            <td>{format(typeof v === "number" ? rounded(v) : v)}</td>
           </tr>
         ))}
       </tbody>

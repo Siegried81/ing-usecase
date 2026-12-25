@@ -209,13 +209,9 @@ function TermChart({
   const py = (value: number) =>
     CHART.h - CHART.bottom - (value / yMax) * (CHART.h - CHART.top - CHART.bottom);
 
-  const yearTicks = useMemo(() => {
-    const first = new Date(xMin).getUTCFullYear();
-    const last = new Date(xMax).getUTCFullYear();
-    const ticks: number[] = [];
-    for (let y = first; y <= last; y++) ticks.push(y);
-    return ticks.filter((_, i) => i % Math.ceil(ticks.length / 6) === 0);
-  }, [xMin, xMax]);
+  const years: number[] = [];
+  for (let y = new Date(xMin).getUTCFullYear(); y <= new Date(xMax).getUTCFullYear(); y++) years.push(y);
+  const yearTicks = years.filter((_, i) => i % Math.ceil(years.length / 6) === 0);
 
   return (
     <svg viewBox={`0 0 ${CHART.w} ${CHART.h}`} className="trend-chart" role="img">

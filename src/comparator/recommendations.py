@@ -78,7 +78,7 @@ Hard rules, no exceptions:
   snake_case feature id or a long decimal into prose. Round figures to one or two decimals when you
   state them in a sentence.
 - The "features" array is different: it is machine-checked, so it MUST use the exact snake_case
-  feature identifiers from the analysis (for example "cta_above_fold", "second_person_ratio"), not
+  feature identifiers from the analysis (for example "urgency_marker_count", "second_person_ratio"), not
   the labels.
 - A recommendation is a change ING can make to a page: copy, structure, layout, disclosure or
   call to action. Not market research, not a new product, not a data-collection exercise.

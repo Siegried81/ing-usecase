@@ -34,7 +34,7 @@ and `docs/feature_dictionary.md` derive from it. Each feature declares:
 - **extraction**: `automatic`, `rubric` (human, written scale), `model_assisted`
   (LLM, prompt recorded) or `derived`. It decides how far a value can be trusted.
 - **comparability**: `cross_language`, `within_language` (word counts and
-  readability cannot cross NL/FR/EN) or `within_capture_window` (declared, not enforced).
+  readability cannot cross NL/FR/EN) or `within_capture_window` (rates: one capture date only).
 - **tier**: `core` or `extended`.
 
 Freeze rule: columns may be added, never renamed or removed. A new value in an
@@ -46,7 +46,8 @@ existing enumeration counts as an addition. Enforced by `tests/test_schema.py`
 - **One model labels every bank.** `extraction_model` is recorded per row and
   `validate()` warns on a mixed dataset (D6). Nothing pre-fills the rubric sheet.
 - **Compare like for like.** `--product-family` restricts a run to one family;
-  `within_language` features are excluded when languages mix.
+  `within_language` features are excluded when languages mix, and
+  `within_capture_window` features when pages span several capture dates.
 - **The validator is strict.** It fails on missing columns, unknown columns,
   out-of-range values, duplicate `page_id`, nulls in required features, and any row
   with `robots_allowed = false`. It warns on synthetic rows and on a bank missing a

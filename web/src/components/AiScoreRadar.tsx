@@ -29,7 +29,7 @@ function average(banks: BankProfile[], axisKey: string): number | null {
  * deliberately avoids a 2-axis chart because the traditional-vs-challenger
  * question is genuinely one-dimensional and a second axis would invite reading
  * a dimension nobody measured. The AI Score is the opposite case: it IS six
- * independently-measured dimensions, so a radar is the honest shape for it.
+ * separate axes with no order between them, so a radar is the honest shape for it.
  *
  * Picker added: overlaying all banks' polygons at once (the first
  * version) was unreadable past 3-4 banks. Reuses the same .picker/.picker-btn

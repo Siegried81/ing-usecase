@@ -75,7 +75,7 @@ def export_share_csv(conn, csv_path):
 
 def known_events_rows():
     events = sorted(KNOWN_EVENTS, key=lambda e: e["date"])
-    return [(e["date"], display_bank(e["bank"]), e["label"]) for e in events]
+    return [(e["date"], display_bank(e["bank"]), e["label_en"]) for e in events]
 
 
 def aggregate_share(conn):
@@ -116,95 +116,73 @@ def build_markdown(conn, trends_csv_filename, share_csv_filename, trends_row_cou
     topic_names = ", ".join(TERM_DISPLAY_LABELS.values())
 
     lines = []
-    lines.append("# Export notoriété de marque : Benchmark ING vs concurrents")
+    lines.append("# Brand notoriety export: ING and its competitors")
     lines.append("")
     lines.append(
-        "Document généré automatiquement à partir de `benchmark.db`, destiné à servir "
-        "d'entrée à un autre pipeline (rapprochement avec les campagnes publicitaires "
-        "réelles). Le projet compare uniquement la notoriété de marque (recherche du nom de "
-        f"banque, sans contexte produit) des {bank_count} banques du panel : {bank_names}."
+        "Generated from `benchmark.db`; do not edit by hand. It compares how often people in "
+        f"Belgium search for the name of each of the {bank_count} banks in the panel: {bank_names}."
     )
     lines.append("")
 
-    lines.append("## Méthodologie")
+    lines.append("## Method")
     lines.append("")
-    lines.append(f"- **Source Google Trends** : bibliothèque `pytrends`, geo=`{GEO}`, timeframe=`{TIMEFRAME}`.")
+    lines.append(f"- **Source:** Google Trends through `pytrends`, geo `{GEO}`, timeframe `{TIMEFRAME}`, one point per week.")
     lines.append(
-        "- **Granularité réelle** : hebdomadaire (Google Trends bascule automatiquement "
-        "en hebdomadaire pour une fenêtre de 5 ans, pas mensuel)."
+        f"- **Chaining:** a request takes 5 terms at most, so the {bank_count} banks are spread over "
+        f"{sheet_count} sheets ({sheet_ids}). `ING` and `KBC` are in all {sheet_count} and serve as "
+        f"anchors. Each sheet other than `{SHARE_OF_SEARCH_REFERENCE_FICHE}` gets one scale factor, "
+        "from the mean of the two anchors, applied to its other terms (`analysis/share_of_search.py`)."
     )
     lines.append(
-        f"- **Chaînage / share of search** : les {bank_count} banques sont réparties sur "
-        f"{sheet_count} fiches ({sheet_ids}), limite pytrends de 5 termes par requête "
-        f"oblige. `ING` et `KBC` apparaissent, inchangés, dans les {sheet_count} requêtes : "
-        "ils servent d'ancre commune. Pour chaque fiche autre que la référence "
-        f"(`{SHARE_OF_SEARCH_REFERENCE_FICHE}`), un facteur "
-        "d'échelle unique est calculé sur la moyenne des deux ancres, puis appliqué à ses "
-        "autres termes (voir `analysis/share_of_search.py`). La part de voix se calcule ensuite "
-        f"sur le volume rescalé : `part(banque) = volume_rescalé(banque) / somme_{bank_count}_banques`, "
-        "sur la somme des valeurs de toute la période (pas une moyenne des parts "
-        "hebdomadaires, pour ne pas sur-pondérer les semaines à volume quasi nul)."
+        f"- **Share of search:** a bank's rescaled volume over the volume of the {bank_count} banks, "
+        "summed over the whole period. It is not a mean of weekly shares, which would give weeks "
+        "with almost no searches too much weight."
     )
     lines.append(
-        "- **Limite du chaînage** : cette technique suppose que le ratio d'échelle entre deux "
-        "requêtes pytrends reste stable sur toute la période - hypothèse standard de cette "
-        "méthode, mais approximative."
+        "- **Limit:** chaining assumes the scale between two requests stays the same over the "
+        "period. That is usual for this method, and approximate."
     )
     lines.append(
-        f"- **Désambiguïsation des marques** ({topic_names} passent par un topic "
-        "Knowledge Graph plutôt qu'une chaîne brute) : voir `data/term_validation_report.md` "
-        "et `docs/pipeline_google_trends.md` section 7bis."
+        f"- **Ambiguous names:** {topic_names} use a Knowledge Graph topic instead of a plain "
+        "string. See `data/term_validation_report.md` and `docs/pipeline_google_trends.md`, section 4."
     )
-    lines.append(
-        "- **Hors périmètre** : ce projet ne collecte aucune donnée publicitaire "
-        "(Meta Ad Library, Google Ads Transparency Center). Cet export mesure la part de "
-        "voix de marque et son évolution, rien d'autre."
-    )
+    lines.append("- **Out of scope:** no advertising data is collected.")
     lines.append("")
 
-    lines.append("## Événements structurels connus")
+    lines.append("## Known market events")
     lines.append("")
     lines.append(
-        "Ruptures de marché documentées, fournies pour interprétation : elles produisent "
-        "des mouvements attendus qui ne sont pas des campagnes publicitaires. Cette "
-        "liste n'intervient dans aucun calcul."
+        "They explain some movements in the series and are not advertising campaigns. No "
+        "calculation uses them."
     )
     lines.append("")
-    lines.append(md_table(["Date", "Banque", "Événement"], known_events_rows()))
+    lines.append(md_table(["Date", "Bank", "Event"], known_events_rows()))
     lines.append("")
 
-    lines.append("## Fiches marque")
+    lines.append("## Brand sheets")
     lines.append("")
-    lines.append("| Fiche | Termes de recherche (banque) |")
+    lines.append("| Sheet | Search terms (bank) |")
     lines.append("|---|---|")
     for p in PRODUCTS:
         terms = [f"{display_term(t['term'])} ({display_bank(t['bank'])})" for t in p["terms"]]
-        lines.append(f"| {p['product_label']} (`{p['product_id']}`) | {', '.join(terms)} |")
+        lines.append(f"| `{p['product_id']}` | {', '.join(terms)} |")
     lines.append("")
 
-    lines.append("## Part de voix (share of search)")
+    lines.append("## Share of search")
     lines.append("")
-    lines.append(
-        f"Part de chaque banque sur le volume de recherche total du panel des {bank_count} banques, sur "
-        f"l'ensemble de la période. Détail hebdomadaire dans **`{share_csv_filename}`**."
-    )
+    lines.append(f"Whole period, {bank_count} banks. Weekly detail in `{share_csv_filename}`.")
     lines.append("")
-    lines.append(md_table(["Banque", "Part de voix"], aggregate_share(conn)))
+    lines.append(md_table(["Bank", "Share"], aggregate_share(conn)))
     lines.append("")
-    lines.append("Facteurs d'échelle appliqués (chaînage vers `marque_generique`) :")
+    lines.append(f"Scale factors towards `{SHARE_OF_SEARCH_REFERENCE_FICHE}`:")
     lines.append("")
-    lines.append(md_table(["Fiche source", "Facteur"], scale_factors(conn)))
+    lines.append(md_table(["Sheet", "Factor"], scale_factors(conn)))
     lines.append("")
 
-    lines.append("## Données Google Trends brutes")
+    lines.append("## Data files")
     lines.append("")
-    lines.append(
-        f"{trends_row_count} points hebdomadaires, du {min_date} au {max_date}. Fournies "
-        f"séparément dans **`{trends_csv_filename}`** (colonnes : product_id, product_label, "
-        f"term, bank, language, date, value) et, sous forme rescalée avec part de voix, dans "
-        f"**`{share_csv_filename}`** ({share_row_count} lignes) - non incluses ici pour garder "
-        "ce document lisible."
-    )
+    lines.append(f"- `{trends_csv_filename}`: {trends_row_count} weekly points, {min_date} to {max_date}, as Google returned them.")
+    lines.append(f"- `{share_csv_filename}`: {share_row_count} rows, rescaled, with the weekly share.")
     lines.append("")
 
     return "\n".join(lines)
