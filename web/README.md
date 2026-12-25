@@ -35,7 +35,7 @@ downloads, page captures, recommendations and the site need the backend.
   similarity, personas, AI Score, cross-sell, regional interest, deck-claim
   verdicts, limitations.
 - **Bank profiles**: one bank at a time (palette, tone, layout, personas, AI Score);
-  the capture comes from `/api/capture/{bank}`.
+  `report.json` names the capture and `/api/capture/{path}` serves it.
 - **Data**: dataset explorer and the read-only feature dictionary. Filters choose
   stored rows; nothing is recomputed in the browser.
 - **Rubric**: the finished judged sheet and the scoring guide, read-only. There is

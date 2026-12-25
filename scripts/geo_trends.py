@@ -28,7 +28,8 @@ def merge_with_earlier(results: dict, out: Path) -> dict:
     try:
         earlier = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     except ValueError as exc:
-        print(f"  {out} is unreadable, nothing to keep from it: {exc}")
+        aside = out.replace(out.with_name(out.name + ".damaged"))
+        print(f"  {out} is unreadable ({exc}), moved to {aside}")
         earlier = {}
     kept = [bank for bank, regions in results.items() if regions is None and earlier.get(bank)]
     if kept:

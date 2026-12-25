@@ -52,7 +52,6 @@ from comparator.site_generator import _EXPLAIN_SCRIPT, PAGES, generate_site
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REPORT_PATH = REPO_ROOT / "web" / "public" / "report.json"
-OPERATIONS_PATH = REPORT_PATH.with_name("operations.json")
 SITE_DIR = REPO_ROOT / "outputs" / "generated_site"
 RECS_PATH = REPO_ROOT / "outputs" / "web_recommendations.json"
 OUTPUTS_DIR = REPO_ROOT / "outputs"
@@ -322,33 +321,16 @@ def get_download(name: str) -> FileResponse:
     return FileResponse(path, filename=name)
 
 
-def _dataset_captures(bank: str) -> list[Path]:
-    """The bank's usable screenshots in the exported dataset, or data/raw/<bank>/ without a readable export.
-
-    A side dataset keeps its captures in its own folder (run_collection.py), so the
-    bank name alone would show a page of the main dataset.
-    """
-    try:
-        rows = json.loads(OPERATIONS_PATH.read_text(encoding="utf-8"))["dataset_table"]["rows"]
-    except (OSError, ValueError):
-        return list((CAPTURES_DIR / bank).glob("*.png"))
-    # A dataset written on Windows holds backslashes.
-    paths = [(REPO_ROOT / row["screenshot_path"].replace("\\", "/")).resolve()
-             for row in rows if row.get("bank") == bank and row.get("screenshot_path")
-             and row.get("capture_quality") != "unusable"]
-    return [p for p in paths if p.is_relative_to(CAPTURES_DIR.resolve())]
-
-
-@app.get("/api/capture/{bank}")
-def get_capture(bank: str) -> FileResponse:
-    """First screenshot for a bank, as the profiles page showed in Streamlit."""
-    # '..' passes the basename check but would resolve to the parent folder.
-    if bank in ("", ".", "..") or bank != Path(bank).name:
-        raise HTTPException(status_code=400, detail="Invalid bank.")
-    for png in sorted(_dataset_captures(bank)):
-        if png.is_file():
-            return FileResponse(png, filename=png.name)
-    raise HTTPException(status_code=404, detail=f"No capture for {bank}.")
+@app.get("/api/capture/{path:path}")
+def get_capture(path: str) -> FileResponse:
+    """The screenshot report.json names for a bank, a path relative to the repository."""
+    png = (REPO_ROOT / path).resolve()
+    # Resolved first, so neither '..' nor an absolute path can leave data/raw/.
+    if png.suffix != ".png" or not png.is_relative_to(CAPTURES_DIR.resolve()):
+        raise HTTPException(status_code=400, detail="Invalid capture path.")
+    if not png.is_file():
+        raise HTTPException(status_code=404, detail="No such capture.")
+    return FileResponse(png, filename=png.name)
 
 
 # ---------------------------------------------------------------------------

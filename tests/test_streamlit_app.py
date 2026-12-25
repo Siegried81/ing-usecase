@@ -191,3 +191,19 @@ def test_fit_height_grows_with_the_row_count():
     """Fourteen banks must all fit: the default height scrolled four away."""
     assert streamlit_app.fit_height(14) > streamlit_app.fit_height(10)
     assert streamlit_app.fit_height(14) == 35 * 15 + 3
+
+
+def test_the_profile_capture_is_one_of_the_pages_behind_the_profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(streamlit_app, "REPO", tmp_path)
+    for name in "abd":
+        (tmp_path / f"{name}.png").write_bytes(b"x")
+    df = pd.DataFrame([
+        {"bank": "ing", "product_family": "mortgage", "capture_quality": "ok", "screenshot_path": "a.png"},
+        {"bank": "ing", "product_family": FAMILY, "capture_quality": "unusable", "screenshot_path": "b.png"},
+        {"bank": "ing", "product_family": FAMILY, "capture_quality": "ok", "screenshot_path": "c.png"},
+        {"bank": "ing", "product_family": FAMILY, "capture_quality": "ok", "screenshot_path": "d.png"},
+        {"bank": "kbc", "product_family": FAMILY, "capture_quality": "ok", "screenshot_path": None},
+    ])
+    assert streamlit_app.profile_capture(df, "ing", FAMILY) == tmp_path / "d.png"
+    assert streamlit_app.profile_capture(df, "kbc", FAMILY) is None
+    assert streamlit_app.profile_capture(None, "ing", FAMILY) is None

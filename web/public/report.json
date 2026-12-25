@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T13:41:18+00:00",
+  "generated_at": "2026-12-25T16:37:39+00:00",
   "dataset": "data/processed/campaigns_scored.csv",
   "scope": {
     "product_family": "current_account_pack",
@@ -379,6 +379,7 @@
       "name": "Argenta",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/argenta/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Figures and percentages quoted",
@@ -453,6 +454,7 @@
       "name": "Belfius",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/belfius/current_account_pack_fr_02.png",
       "signature": [
         {
           "label": "Page length",
@@ -527,6 +529,7 @@
       "name": "Beobank",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/beobank/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Mentions loyalty or referral",
@@ -602,6 +605,7 @@
       "name": "BNP Paribas Fortis",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/bnp_paribas_fortis/current_account_pack_fr_02.png",
       "signature": [
         {
           "label": "Gives a reason to keep reading",
@@ -682,6 +686,7 @@
       "name": "bunq",
       "category": "challenger",
       "pages": 1,
+      "capture": "data/raw/bunq/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Formality of tone",
@@ -763,6 +768,7 @@
       "name": "CBC",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/cbc/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Gives a reason to keep reading",
@@ -837,6 +843,7 @@
       "name": "Crelan",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/crelan/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Content sections",
@@ -911,6 +918,7 @@
       "name": "Hello bank!",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/hellobank/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Brand colour on the page",
@@ -985,6 +993,7 @@
       "name": "ING",
       "category": "traditional",
       "pages": 3,
+      "capture": "data/raw/ing/current_account_pack_en_01.png",
       "signature": [
         {
           "label": "Urgency and deadline language",
@@ -1073,6 +1082,7 @@
       "name": "KBC",
       "category": "traditional",
       "pages": 3,
+      "capture": "data/raw/kbc/current_account_pack_en_01.png",
       "signature": [
         {
           "label": "Images carry alt text",
@@ -1148,6 +1158,7 @@
       "name": "Keytrade Bank",
       "category": "challenger",
       "pages": 1,
+      "capture": "data/raw/keytrade/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Carries legal small print",
@@ -1227,6 +1238,7 @@
       "name": "N26",
       "category": "challenger",
       "pages": 1,
+      "capture": "data/raw/n26/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Targets first-time investors",
@@ -1302,6 +1314,7 @@
       "name": "Revolut",
       "category": "challenger",
       "pages": 1,
+      "capture": "data/raw/revolut/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Invokes institutional trust",
@@ -1394,6 +1407,7 @@
       "name": "VDK Bank",
       "category": "traditional",
       "pages": 1,
+      "capture": "data/raw/vdk/current_account_pack_fr_01.png",
       "signature": [
         {
           "label": "Makes the offer feel worth having",

@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
-import json
 import sys
 import threading
 from pathlib import Path
@@ -224,27 +223,18 @@ def test_the_swagger_page_keeps_working():
     assert "content-security-policy" not in _headers_for("/docs")
 
 
-def test_a_capture_comes_from_the_exported_dataset(monkeypatch, tmp_path):
-    """A side dataset keeps its screenshots in data/raw/<name>/<bank>/."""
+def test_only_a_png_under_data_raw_is_served_as_a_capture(monkeypatch, tmp_path):
     raw = tmp_path / "data" / "raw"
-    for folder in ("ing", "trial/ing"):
-        (raw / folder).mkdir(parents=True)
-        (raw / folder / "page.png").write_bytes(b"png")
-    (tmp_path / "secret.png").write_bytes(b"png")
-    operations = tmp_path / "operations.json"
+    (raw / "trial" / "ing").mkdir(parents=True)
+    for file in (raw / "trial" / "ing" / "page.png", raw / "page.html", tmp_path / "secret.png"):
+        file.write_bytes(b"x")
     monkeypatch.setattr(serve_web, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(serve_web, "CAPTURES_DIR", raw)
-    monkeypatch.setattr(serve_web, "OPERATIONS_PATH", operations)
 
-    assert Path(serve_web.get_capture("ing").path) == raw / "ing" / "page.png"
-    operations.write_text('{"dataset_ta', encoding="utf-8")
-    assert Path(serve_web.get_capture("ing").path) == raw / "ing" / "page.png"
-    operations.write_text(json.dumps({"dataset_table": {"rows": [
-        {"bank": "ing", "screenshot_path": "data\\raw\\trial\\ing\\page.png"},
-        {"bank": "kbc", "screenshot_path": "secret.png"}, {"bank": "n26", "screenshot_path": None},
-        {"bank": "vdk", "screenshot_path": "data/raw/ing/page.png", "capture_quality": "unusable"},
-    ]}}), encoding="utf-8")
-    assert Path(serve_web.get_capture("ing").path) == (raw / "trial" / "ing" / "page.png").resolve()
-    for bank in ("kbc", "n26", "vdk"):
-        with pytest.raises(HTTPException):
-            serve_web.get_capture(bank)
+    served = serve_web.get_capture("data/raw/trial/ing/page.png")
+    assert Path(served.path) == (raw / "trial" / "ing" / "page.png").resolve()
+    for path, code in (("secret.png", 400), ("data/raw/../../secret.png", 400), ("data/raw/page.html", 400),
+                       (str(tmp_path / "secret.png"), 400), ("data/raw/none.png", 404)):
+        with pytest.raises(HTTPException) as err:
+            serve_web.get_capture(path)
+        assert err.value.status_code == code, path

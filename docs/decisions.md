@@ -528,5 +528,10 @@ left out. The dated headlines of the stored reading (2026-11-16) are all within 
 did not guarantee it: a small spread inside each group can give more than 8. The current
 ranking does not change.
 
-`run_collection.py` writes the dataset after every accepted page instead of once at the end.
-A run that stopped half way left old rows pointing to new snapshots.
+`run_collection.py` writes the dataset after every accepted page instead of once at the end,
+and every accepted capture, live or imported, keeps its own files, named with the time it was taken. A
+new capture used to replace the files an earlier row pointed to. The cost is disk space:
+`data/raw/` keeps the old captures until someone removes them.
+
+`report.json` names the screenshot of each bank profile, taken from the pages the profile is
+built on. The API used to pick the first image in the bank's folder.

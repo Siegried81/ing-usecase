@@ -55,7 +55,7 @@ export function Profiles({ banks, axes }: { banks: BankProfile[]; axes: AiScoreA
             ]}
           />
           <h3 className="sub-h" style={{ marginTop: 18 }}>Capture</h3>
-          <Capture bankKey={bank.key} name={bank.name} />
+          <Capture key={bank.key} path={bank.capture} name={bank.name} />
         </div>
 
         <div className="card">
@@ -161,15 +161,16 @@ function KeyValue({ rows }: { rows: [string, unknown][] }) {
   );
 }
 
-function Capture({ bankKey, name }: { bankKey: string; name: string }) {
+function Capture({ path, name }: { path?: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
+  if (!path) return <div className="muted-note">No screenshot for this bank.</div>;
   if (failed) {
     return <div className="muted-note">Capture not served — start <code>python3 scripts/serve_web.py</code>.</div>;
   }
   return (
     <img
       className="capture"
-      src={`/api/capture/${encodeURIComponent(bankKey)}`}
+      src={`/api/capture/${path.split("/").map(encodeURIComponent).join("/")}`}
       alt={`${name} page capture`}
       onError={() => setFailed(true)}
     />

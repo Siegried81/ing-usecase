@@ -129,7 +129,7 @@ def test_an_error_page_does_not_replace_a_usable_capture(monkeypatch, tmp_path):
     assert row is None
     assert html.read_text(encoding="utf-8") == "old"
     assert html.with_suffix(".png").read_bytes() == b"old"
-    assert len(list(html.parent.iterdir())) == 2, "no .new file is left behind"
+    assert len(list(html.parent.iterdir())) == 2, "the refused capture leaves no file"
 
 
 def test_an_error_page_is_still_recorded_when_nothing_better_exists(monkeypatch, tmp_path):
@@ -138,12 +138,14 @@ def test_an_error_page_is_still_recorded_when_nothing_better_exists(monkeypatch,
     assert Path(row["snapshot_html_path"]).read_text(encoding="utf-8") == "<p>new</p>"
 
 
-def test_a_good_capture_replaces_the_earlier_files(monkeypatch, tmp_path):
+def test_a_good_capture_leaves_the_earlier_files_alone(monkeypatch, tmp_path):
     html = _earlier_files(tmp_path)
     row = _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT, earlier=GOOD)
     assert row["capture_quality"] != "unusable"
-    assert html.read_text(encoding="utf-8") == "<p>new</p>"
+    assert Path(row["snapshot_html_path"]).read_text(encoding="utf-8") == "<p>new</p>"
     assert Path(row["screenshot_path"]).read_bytes() == b"new"
+    assert html.read_text(encoding="utf-8") == "old"
+    assert html.with_suffix(".png").read_bytes() == b"old"
 
 
 def test_a_capture_without_screenshot_does_not_claim_the_earlier_one(monkeypatch, tmp_path):
@@ -194,7 +196,7 @@ def test_a_crash_after_the_scrape_leaves_no_temporary_file(monkeypatch, tmp_path
     monkeypatch.setattr(run_collection, "assess_capture", crash)
     with pytest.raises(RuntimeError, match="boom"):
         _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT)
-    assert not list(tmp_path.rglob("*.new.*"))
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
 
 
 def test_a_run_that_stops_half_way_keeps_its_finished_pages(monkeypatch, tmp_path):

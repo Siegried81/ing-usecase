@@ -430,6 +430,20 @@ def page_analyse(df: pd.DataFrame | None, profiles: dict) -> None:  # noqa: ARG0
 
 # ── page 3: Bank profiles ──────────────────────────────────────────────────────
 
+def profile_capture(df: pd.DataFrame | None, bank: str, family: str | None) -> Path | None:
+    """First screenshot on disk among the usable pages the bank's profile is built on."""
+    if df is None or "screenshot_path" not in df.columns:
+        return None
+    rows = df[df["bank"] == bank]
+    if family:
+        rows = rows[rows["product_family"] == family]
+    if "capture_quality" in rows.columns:
+        rows = rows[rows["capture_quality"] != "unusable"]
+    # A dataset written on Windows holds backslashes.
+    paths = sorted(REPO / p.replace("\\", "/") for p in rows["screenshot_path"].dropna())
+    return next((p for p in paths if p.is_file()), None)
+
+
 def page_profils(df: pd.DataFrame | None, profiles: dict) -> None:
     st.title("🏷️ Bank profiles")
     profs = profiles.get("profiles", {})
@@ -472,12 +486,10 @@ def page_profils(df: pd.DataFrame | None, profiles: dict) -> None:
         st.bar_chart(sig_df["Z-score"])
 
     # Screenshot if available
-    bank_dir = DATA.parent / "raw" / selected
-    if bank_dir.is_dir():
-        pngs = sorted(bank_dir.glob("*.png"))
-        if pngs:
-            st.subheader("Capture")
-            st.image(str(pngs[0]), caption=f"{pngs[0].name}", width="stretch")
+    png = profile_capture(df, selected, profiles.get("_scope", {}).get("product_family"))
+    if png:
+        st.subheader("Capture")
+        st.image(str(png), caption=png.name, width="stretch")
 
 
 # ── page 4: Rubric ───────────────────────────────────────────────────────

@@ -68,6 +68,8 @@ export interface BankProfile {
   name: string;
   category: Category;
   pages: number;
+  /** Screenshot of one of the pages behind the profile, relative to the repository. */
+  capture?: string | null;
   signature: { label: string; sd: number; direction: "above" | "below" }[];
   tone: Record<string, unknown>;
   imagery: Record<string, unknown>;

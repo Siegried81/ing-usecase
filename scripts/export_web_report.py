@@ -239,9 +239,19 @@ def read_optional_json(path: Path) -> dict | None:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         print(f"  {path} is unreadable and left out: {exc}")
         return None
+
+
+def capture_path(rows: pd.DataFrame) -> str | None:
+    """The screenshot shown for a bank: the first of the pages its profile is built on.
+
+    It travels with the report, so the picture cannot come from another dataset than
+    the figures beside it. A dataset written on Windows holds backslashes.
+    """
+    paths = rows["screenshot_path"].dropna() if "screenshot_path" in rows.columns else []
+    return min((str(p).replace("\\", "/") for p in paths), default=None)
 
 
 def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
@@ -280,7 +290,7 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
     geo_path = Path("outputs/geo_trends.json")
     geo_raw = read_optional_json(geo_path)
     geo_trends_payload = {
-        "available": geo_raw is not None,
+        "available": any((geo_raw or {}).values()),
         "banks": {
             bank: {"name": bank_name(bank), "regions": regions}
             for bank, regions in (geo_raw or {}).items()
@@ -418,6 +428,7 @@ def build_report(dataset: Path, *, family: str | None, focus: str, top_n: int,
             "name": bank_name(bank),
             "category": profile["identity"]["category"],
             "pages": profile["identity"]["pages_analysed"],
+            "capture": capture_path(compared[compared["bank"] == bank]),
             "signature": [
                 {"label": label(name), "sd": round(float(z), 1),
                  "direction": "above" if z > 0 else "below"}
