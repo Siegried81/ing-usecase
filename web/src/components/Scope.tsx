@@ -1,7 +1,7 @@
 import type { Scope } from "../types";
 
 const date = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+  iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
 
 /** The capture dates, once if equal. Shared so every tab words the window the same way. */
 export const captureWindow = (scope: Scope) =>
