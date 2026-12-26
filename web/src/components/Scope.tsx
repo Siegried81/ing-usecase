@@ -3,6 +3,10 @@ import type { Scope } from "../types";
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
+/** The capture dates, once if equal. Shared so every tab words the window the same way. */
+export const captureWindow = (scope: Scope) =>
+  [...new Set([date(scope.captured_from), date(scope.captured_to)])].join(" to ");
+
 /**
  * Every qualifier a reader needs before they look at a single number: which
  * product, which banks, when, and who is missing. It sits above the findings
@@ -36,7 +40,7 @@ export function ScopeBanner({ scope }: { scope: Scope }) {
         </div>
         <div className="scope-item">
           <div className="k">Captured</div>
-          <div className="v">{[...new Set([date(scope.captured_from), date(scope.captured_to)])].join(" to ")}</div>
+          <div className="v">{captureWindow(scope)}</div>
         </div>
         <div className="scope-item">
           <div className="k">Language</div>

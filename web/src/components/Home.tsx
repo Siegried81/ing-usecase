@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Deliverable, Operations, Report } from "../types";
 import { downloadUrl, fetchDownloads } from "../api";
+import { captureWindow } from "./Scope";
 
 /**
  * The landing view Streamlit opened on: what was collected, which banks are in
@@ -51,7 +52,7 @@ export function Home({ report, operations }: { report: Report; operations: Opera
         </div>
         <p style={{ color: "var(--ink-2)", margin: "8px 0 0", fontSize: 14.5 }}>
           Snapshot of {report.scope.product_family_label.toLowerCase()} across {scope.banks.length} banks, captured{" "}
-          {scope.captured_from ? new Date(scope.captured_from).toLocaleDateString("en-GB") : "—"}. A proof of
+          {captureWindow(scope)}. A proof of
           concept, not a production study.
         </p>
         {report.validation.warnings.length > 0 && (
