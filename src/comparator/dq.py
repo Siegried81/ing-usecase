@@ -18,8 +18,7 @@ on. Why each is scored the way it is:
   known, recorded single-model fallback (NFR-02, D-09); failing the build on a
   limitation that was agreed and written down would be noise, not a gate.
 - accuracy is NOT scored. Accuracy is agreement with a trusted reference, and
-  this project has no golden source: the model_assisted features were validated
-  against human labels on a sample only. A made-up accuracy number would be the
+  this project has no golden source. A made-up accuracy number would be the
   one dishonest line on a data-quality page, so the dimension is reported as
   "not measurable here", with the reason. That is itself the honest answer.
 
@@ -258,8 +257,7 @@ def _accuracy() -> DimensionScore:
     """
     return DimensionScore(
         "accuracy", None, "not_measured",
-        "no golden source; model_assisted values validated against human labels on a sample only. "
-        "Measured against a reference feed in production.",
+        "no golden source. Measured against a reference feed in production.",
     )
 
 

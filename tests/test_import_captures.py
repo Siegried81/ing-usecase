@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -81,8 +82,19 @@ def test_manual_rows_carry_no_invented_http_status(tmp_path, monkeypatch):
     row = import_captures.import_one(page, "ing", raw_dir=tmp_path / "raw")
     assert row is not None
     assert row["http_status"] is None
+    assert row["prompt_version"] is None, "no model labelled this row"
     assert row["collection_method"] == "manual_capture"
     assert row["bank_category"] == "traditional"
+
+
+def test_a_labelled_import_records_its_prompt(tmp_path, monkeypatch):
+    labels = SimpleNamespace(model_dump=lambda: {"is_bundled_offer": True})
+    monkeypatch.setattr(import_captures, "assert_can_fetch", lambda url: None)
+    monkeypatch.setattr(import_captures, "extract_model_assisted_with_provenance", lambda *a, **k: (labels, "deepseek/m"))
+    page = tmp_path / "savings_account_fr_01.html"
+    page.write_text('<link rel="canonical" href="https://www.ing.be/fr/epargne"><p>page</p>', encoding="utf-8")
+    row = import_captures.import_one(page, "ing", raw_dir=tmp_path / "raw")
+    assert row["prompt_version"] == import_captures.PROMPT_VERSION
 
 
 def test_an_import_leaves_the_files_of_a_live_capture_alone(tmp_path, monkeypatch):

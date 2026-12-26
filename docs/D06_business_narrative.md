@@ -18,6 +18,11 @@ is at 0.55. The nearest banks in feature space are Belfius (6.17), VDK (6.99) an
 bunq (7.07). The last two are too close to rank, and bunq is a challenger. The two
 groups do not overlap, so the axis separates them.
 
+Split into two groups by similarity, ING lands with bunq, N26 and Revolut, not with
+the other traditional banks. That split depends on the method (Ward and complete
+linkage give it, average and single linkage do not), so it supports "leaning", not
+"challenger".
+
 ## 2. The most urgency and persuasion in the set
 
 | Feature | ING | Peer mean | Gap |

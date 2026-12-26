@@ -20,6 +20,7 @@ from comparator.analysis import (
 )
 from comparator.dictionary import FeatureDictionary, load_dictionary
 from comparator.rubric import rubric_features
+from comparator.schema import prompt_version_counts
 
 FOCUS_BANK = "ing"
 # Below this, group means are anecdotes with error bars we cannot compute.
@@ -297,8 +298,16 @@ def assess(
         elif models:
             standing.append(
                 f"Model-assisted features were all produced by `{models[0]}`, at temperature 0. "
-                "They carry that model's judgement, validated against human labels only on a sample."
+                "They carry that model's judgement, and their accuracy is not measured."
             )
+
+    prompts = prompt_version_counts(usable)
+    if len(prompts) > 1:
+        detail = ", ".join(f"{version}: {n} row(s)" for version, n in prompts.items())
+        material.append(
+            f"Model-assisted features were produced by **more than one prompt** ({detail}). "
+            "Part of any difference between those rows can come from the wording of the instructions."
+        )
 
     # --- one moment in time --------------------------------------------------
     if "captured_at" in usable.columns:

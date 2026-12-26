@@ -34,7 +34,10 @@ from pathlib import Path
 import _bootstrap  # noqa: F401
 import pandas as pd
 
-from comparator.collection.llm_extractor import extract_model_assisted_with_provenance
+from comparator.collection.llm_extractor import (
+    PROMPT_VERSION,
+    extract_model_assisted_with_provenance,
+)
 from comparator.collection.scraper import extract
 from comparator.schema import format_list
 
@@ -48,6 +51,8 @@ def rederive(df: pd.DataFrame, path: Path) -> pd.DataFrame:
     passed through unchanged - never blanks a value it could not re-measure. So
     are rows another model answered for this time: the row's extraction_model
     covers all its labels, so mixing judges inside a row would go unrecorded.
+    A changed prompt is what this script is for, so it does not skip the row: it
+    blanks prompt_version, which no longer describes every label.
     """
     for i, row in df.iterrows():
         html_path = row.get("snapshot_html_path")
@@ -81,6 +86,8 @@ def rederive(df: pd.DataFrame, path: Path) -> pd.DataFrame:
         if new != before_s:
             print(f"  {row.get('page_id')}: {before_s or '(vide)'} -> {new or '(vide)'}")
             df.at[i, COLUMN] = new
+            if "prompt_version" in df.columns and row["prompt_version"] != PROMPT_VERSION:
+                df.at[i, "prompt_version"] = None
 
     print(f"wrote {len(df)} row(s) -> {path}\n")
     return df

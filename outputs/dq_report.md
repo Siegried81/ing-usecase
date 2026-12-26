@@ -13,4 +13,4 @@
 | Uniqueness | 100.0% | pass | is the primary key free of duplicates | page_id: 51/51 rows unique |
 | Consistency | 96.1% | warn | were comparable features produced the same way across the dataset | 49/51 rows on deepseek/deepseek-flash; other model(s): groq/openai/gpt-oss-120b (2) - recorded fallback (NFR-02) |
 | Timeliness | 100.0% | pass | is every row dated, so the capture window is known | 51/51 rows timestamped - captured 2026-09-21 to 2026-09-23; valid for that window only |
-| Accuracy | n/a | not_measured | do values agree with a trusted reference | no golden source; model_assisted values validated against human labels on a sample only. Measured against a reference feed in production. |
+| Accuracy | n/a | not_measured | do values agree with a trusted reference | no golden source. Measured against a reference feed in production. |

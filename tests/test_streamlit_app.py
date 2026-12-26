@@ -41,12 +41,12 @@ def test_no_data_reports_nothing_rather_than_zero():
 def test_the_headline_figure_is_the_one_every_other_artefact_quotes(dataset):
     """Regression: this read 89 - the width of the unscored CSV.
 
-    outputs/charts.md prints "104 features in the dictionary" and
+    outputs/charts.md prints "105 features in the dictionary" and
     "= 32 features used in this comparison" from the same feature_accounting()
     call. The dashboard must not invent a third number for the same run.
     """
     declared, used = streamlit_app.features_compared(dataset, FAMILY)
-    assert declared == 104
+    assert declared == 105
     assert used == 32
     assert used != len(dataset.columns), "the metric is counting CSV columns again"
 

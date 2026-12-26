@@ -93,7 +93,8 @@ recomputes the `derived` features and never invents a missing input.
 - `llm_extractor.py`: all model-assisted fields in one structured call, pydantic
   validated, cross-checked against the dictionary's allowed values. DeepSeek is
   pinned; Groq (three rotating keys), OpenRouter, Cerebras, SambaNova and local
-  Ollama are fallbacks recorded in `extraction_model`. DeepSeek gets two retries (2 s,
+  Ollama are fallbacks recorded in `extraction_model`. `prompt_version` is a hash of
+  the prompt, so a reworded instruction shows in the data. DeepSeek gets two retries (2 s,
   then 8 s) on a 429, 500, 502, 503, 504 or a dropped connection before a fallback
   takes over; a provider silent until the timeout is not retried. Each failure is logged with its reason. The model sees only the first
   `PAGE_TEXT_LIMIT` characters of a page, so footer cross-sell often sits below the

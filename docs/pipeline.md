@@ -84,7 +84,11 @@ call, and skips a row when the answer comes from another model than the row's ow
 `measure_label_stability.py` changes no dataset: it sends each page several times and
 counts the labels that change.
 
-They need the captures in `data/raw/`, which are not versioned. Those of the current
+Every script that labels a row writes `prompt_version`. The 51 stored rows have none,
+because their prompt was not recorded. `rederive_cross_sold_products.py` blanks it on a
+row it changes with another prompt, since one value can't describe two.
+
+These scripts need the captures in `data/raw/`, which are not versioned. Those of the current
 dataset are still in git history:
 
 ```bash

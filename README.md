@@ -58,7 +58,7 @@ services/                        health dashboard (monitoring profile)
 search_interest/                 standalone Google Trends share-of-search pipeline
 data/processed/, data/rubric/    collected dataset and the judged sheet
 outputs/                         generated charts, tables, limitations
-tests/                           709 tests, network blocked
+tests/                           720 tests, network blocked
 docs/                            see below
 ```
 
@@ -82,7 +82,9 @@ feeds a performance claim. Details:
 ## Limits and compliance
 
 - One judged rubric sheet, one rater: single-judge bias is not measured.
-- One pinned LLM (DeepSeek); a fallback is recorded in `extraction_model`.
+- One pinned LLM (DeepSeek); a fallback is recorded in `extraction_model`, and the
+  prompt in `prompt_version` for rows labelled from now on.
+- The accuracy of the model's labels is not measured.
 - `assert_can_fetch()` checks live `robots.txt` before every fetch and fails closed;
   public pages only, no login, no CAPTCHA solving, no rate-limit or bot-detection
   evasion (LC-04). `method: headful` is a normal visible browser, not evasion.

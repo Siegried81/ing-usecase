@@ -43,8 +43,8 @@ existing enumeration counts as an addition. Enforced by `tests/test_schema.py`
 
 ## Principles
 
-- **One model labels every bank.** `extraction_model` is recorded per row and
-  `validate()` warns on a mixed dataset (D6). Nothing pre-fills the rubric sheet.
+- **One model and one prompt label every bank.** `extraction_model` and
+  `prompt_version` are recorded per row and `validate()` warns on a mixed dataset (D6). Nothing pre-fills the rubric sheet.
 - **Compare like for like.** `--product-family` restricts a run to one family;
   `within_language` features are excluded when languages mix, and
   `within_capture_window` features when pages span several capture dates.

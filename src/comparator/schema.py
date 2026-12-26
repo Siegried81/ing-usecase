@@ -166,6 +166,22 @@ def _restore_model_empty_lists(df: pd.DataFrame, fd: FeatureDictionary) -> pd.Da
     return df
 
 
+def prompt_version_counts(df: pd.DataFrame) -> pd.Series:
+    """Labelled rows per prompt_version. More than one entry means mixed prompts.
+
+    Shared by validate() and limitations.assess(), so both count the same rows. A
+    labelled row with no recorded version counts as its own version, because it
+    cannot be shown to match the others. Generated campaigns are left out: their
+    extraction_model names the model that wrote them.
+    """
+    if not {"extraction_model", "prompt_version"} <= set(df.columns):
+        return pd.Series(dtype="int64")
+    labelled = df[df["extraction_model"].notna()]
+    if "data_source" in labelled.columns:
+        labelled = labelled[labelled["data_source"].ne("llm_generated").fillna(True)]
+    return labelled["prompt_version"].astype("string").fillna("not recorded").value_counts()
+
+
 def validate(df: pd.DataFrame, fd: FeatureDictionary, *, tier: str = "core") -> ValidationReport:
     """Check a dataset against the dictionary.
 
@@ -297,6 +313,16 @@ def validate(df: pd.DataFrame, fd: FeatureDictionary, *, tier: str = "core") -> 
                 "features are partly a comparison between models - either re-run the odd "
                 "banks on the pinned model, or report it as a limitation (D-09, NFR-02)."
             )
+
+    # --- one prompt for every bank -------------------------------------------
+    # Same model, reworded prompt: still two different questions.
+    counts = prompt_version_counts(df)
+    if len(counts) > 1:
+        detail = ", ".join(f"{version}: {n} row(s)" for version, n in counts.items())
+        report.warnings.append(
+            f"model_assisted features were produced by MORE THAN ONE prompt ({detail}). "
+            "Label every row again with one prompt, or report it as a limitation."
+        )
 
     # --- two readings of the same question -----------------------------------
     # rate_shown comes from a regex, rate_framing from the model. Where they

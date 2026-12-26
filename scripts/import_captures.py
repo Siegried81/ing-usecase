@@ -45,6 +45,7 @@ from comparator import load_dictionary
 from comparator.banks import category_for
 from comparator.collection.compliance import ScrapingNotAllowed, assert_can_fetch
 from comparator.collection.llm_extractor import (
+    PROMPT_VERSION,
     LLMExtractionError,
     extract_model_assisted_with_provenance,
 )
@@ -155,6 +156,7 @@ def import_one(path: Path, bank: str, *, raw_dir: Path) -> dict | None:
         "screenshot_path": str(stored_shot) if stored_shot else None,
         "data_source": "real",
         "extraction_model": extraction_model,
+        "prompt_version": PROMPT_VERSION if model_fields else None,
         "shadow_hosts_flattened": shadow_hosts,
         **{k: v for k, v in features.items() if not k.startswith("_")},
         **colours,
