@@ -66,6 +66,7 @@ from comparator.collection.compliance import ScrapingNotAllowed
 # stays down, the honest deliverable is a named gap in D-09, not a bank
 # characterised from a maintenance page.
 from comparator.collection.llm_extractor import (
+    PROMPT_VERSION,
     LLMExtractionError,
     extract_model_assisted_with_provenance,
 )
@@ -239,6 +240,7 @@ def collect_one(
             "screenshot_path": str(shot_path) if shot_path.exists() else None,
             "data_source": "real",
             "extraction_model": extraction_model,
+            "prompt_version": PROMPT_VERSION if model_fields else None,
             **{k: v for k, v in scraped.items() if not k.startswith("_")},
             **colours,
         }

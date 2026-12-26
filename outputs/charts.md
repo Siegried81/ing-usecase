@@ -8,11 +8,11 @@ Companion to the figures in this folder. Each section says what the chart is act
 
 ## Why the charts use fewer features than the dictionary has
 
-The dictionary defines 104 features. The comparisons here use **32**. Nothing is thrown away quietly. This is the whole reduction:
+The dictionary defines 105 features. The comparisons here use **32**. Nothing is thrown away quietly. This is the whole reduction:
 
 ```
-104 features in the dictionary
-  - 18  provenance                 identify a page, do not describe a campaign
+105 features in the dictionary
+  - 19  provenance                 identify a page, do not describe a campaign
   -  4  free text / identifiers    no two pages share them
   -  8  within_language, mixed languages present not comparable across languages (comparability in the dictionary)
   -  1  within_capture_window, >1 capture date rates move - valid for the capture date only (DR-05)

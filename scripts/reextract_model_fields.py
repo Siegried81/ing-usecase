@@ -34,6 +34,7 @@ import _bootstrap  # noqa: F401
 import pandas as pd
 
 from comparator.collection.llm_extractor import (
+    PROMPT_VERSION,
     LLMExtractionError,
     extract_model_assisted_with_provenance,
 )
@@ -72,6 +73,7 @@ def reextract(df: pd.DataFrame, fd) -> pd.DataFrame:
 
         row_dict.update(model_fields.model_dump())
         row_dict["extraction_model"] = extraction_model
+        row_dict["prompt_version"] = PROMPT_VERSION
         print(f"  updated {row_dict.get('page_id')} ({extraction_model}) - "
               f"personas={model_fields.target_personas}, cross_sold={model_fields.cross_sold_products}")
         rows.append(row_dict)

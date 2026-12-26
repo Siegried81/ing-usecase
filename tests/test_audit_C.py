@@ -152,6 +152,17 @@ def test_rederive_cross_sold_keeps_one_judge_per_row(tmp_path, monkeypatch, answ
     assert rederive.rederive(df, tmp_path / "x.csv").loc[0, "cross_sold_products"] == expected
 
 
+@pytest.mark.parametrize(("recorded", "kept"), [("same", True), ("older", False)])
+def test_rederive_cross_sold_blanks_a_version_that_no_longer_covers_the_row(tmp_path, monkeypatch, recorded, kept):
+    rederive = _load("rederive_cross_sold_c3", ROOT / "scripts" / "rederive_cross_sold_products.py")
+    monkeypatch.setattr(rederive, "PROMPT_VERSION", "same")
+    monkeypatch.setattr(rederive, "extract_model_assisted_with_provenance",
+                        lambda *a, **k: (types.SimpleNamespace(cross_sold_products=["insurance"]), "deepseek/m"))
+    df = _frame_for(tmp_path, NOSCRIPT_ONLY_URGENCY)
+    df["cross_sold_products"], df["extraction_model"], df["prompt_version"] = "old", "deepseek/m", recorded
+    assert pd.notna(rederive.rederive(df, tmp_path / "x.csv").loc[0, "prompt_version"]) is kept
+
+
 def test_unstable_fields_ignores_the_order_of_a_list():
     stability = _load("stability_c", ROOT / "scripts" / "measure_label_stability.py")
     runs = [{"a": ["x", "y"], "b": True, "c": "s"}, {"a": ["y", "x"], "b": False, "c": "s"}]

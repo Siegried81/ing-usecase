@@ -78,7 +78,7 @@ export function Similarity({
           </p>
           {clusters.map((c) => (
             <div className="cluster" key={c.cluster}>
-              <span className="cluster-id">Cluster {c.cluster + 1}</span>
+              <span className="cluster-id">Cluster {c.cluster}</span>
               <span>{c.banks.join(", ")}</span>
             </div>
           ))}

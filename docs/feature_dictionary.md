@@ -8,7 +8,7 @@
 **Grain** One row per campaign page per capture date.  
 **Freeze target** End of Day 2 - Tuesday 15 September 2026
 
-104 features: 66 core, 38 extended.
+105 features: 66 core, 39 extended.
 
 ## How to read the tables
 
@@ -25,7 +25,7 @@
 
 ## Provenance & compliance
 
-*DR-02, DR-05, LC-01*: 18 features
+*DR-02, DR-05, LC-01*: 19 features
 
 | Feature | Type | Extraction | Comparability | Tier | Definition |
 | --- | --- | --- | --- | --- | --- |
@@ -43,6 +43,7 @@
 | `screenshot_path` | string | automatic | cross_language | core | Relative path to the stored full-page screenshot. |
 | `data_source` | categorical<br>`real` · `synthetic_fixture` · `llm_generated` | automatic | cross_language | core | Whether the row is a real capture or a synthetic fixture row. Guards against fixture data reaching a finding.<br>*llm_generated marks a campaign produced in the stretch step, scored by the same extractor.* |
 | `extraction_model` | string | automatic | cross_language | core | Provider and model that produced the model_assisted fields for this row, as "provider/model". Blank for rows with no model-assisted features.<br>*Comparisons are only fair when every bank was labelled by the same model. A dataset mixing models is not invalid, but the mix has to be reported as a limitation (D-09) rather than discovered afterwards.* |
+| `prompt_version` | string | automatic | cross_language | extended | Short hash of the labelling prompt that produced the model_assisted fields for this row (llm_extractor.PROMPT_VERSION). Blank when it was not recorded, or when the row's labels come from more than one prompt.<br>*Rows labelled with different prompts were asked different questions, even by the same model. schema.validate() warns when a dataset mixes them.* |
 | `capture_quality` | categorical<br>`ok` · `suspect` · `unusable` | automatic | cross_language | core | Whether the captured page looks like a real campaign page. 'unusable' means an error/maintenance page or a shell that never rendered its content, and the row must be excluded from analysis.<br>*Deliberately conservative - a genuinely short challenger page is 'suspect', not 'unusable'. Only unambiguous cases are excluded automatically.* |
 | `http_status` | integer<br>[100, 599] | automatic | cross_language | core | HTTP status returned when the page was fetched. Anything other than 2xx is not a campaign page. |
 | `shadow_hosts_flattened` | integer<br>[0, ∞] | automatic | cross_language | core | Number of shadow roots inlined into the HTML before extraction. Above zero means the page is built from web components and would have been largely invisible to a light-DOM-only extractor. |

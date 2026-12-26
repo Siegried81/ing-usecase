@@ -77,6 +77,7 @@ def test_reextract_fills_target_personas_and_cross_sold_products(fd, tmp_path):
     assert list(out.iloc[0]["target_personas"]) == ["family", "mass_market"]
     assert list(out.iloc[0]["cross_sold_products"]) == ["savings_account"]
     assert out.iloc[0]["extraction_model"] == "test/model"
+    assert out.iloc[0]["prompt_version"] == reextract_model_fields.PROMPT_VERSION
 
 
 def test_reextract_leaves_the_row_unchanged_on_llm_failure(fd, tmp_path):

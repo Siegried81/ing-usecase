@@ -26,6 +26,7 @@ check against each provider's current docs if a call starts failing.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -324,6 +325,27 @@ def _call_llm(user_prompt: str, *, system_prompt: str = SYSTEM_PROMPT, timeout: 
 PAGE_TEXT_LIMIT = 3000
 
 
+def _user_prompt(page_text: str, *, image_count: int, has_animation: bool, product_family: str) -> str:
+    """The per-page half of the prompt. Its own function so PROMPT_VERSION covers it."""
+    return (
+        f"Page text (truncated): {page_text[:PAGE_TEXT_LIMIT]}\n\n"
+        f"Image count on page: {image_count}\n"
+        f"Contains animation/video: {has_animation}\n"
+        f"Product family: {product_family}"
+    )
+
+
+# Written to every labelled row as prompt_version. A hash rather than a number to
+# bump by hand: rewording the instructions, the per-page template or the cut
+# changes it, so two rows with the same value were asked the same question. The
+# sample text is longer than the cut, so the cut is part of the hash.
+PROMPT_VERSION = hashlib.sha256(
+    (SYSTEM_PROMPT + _user_prompt(
+        "x" * 100_000, image_count=0, has_animation=False, product_family="",
+    )).encode("utf-8")
+).hexdigest()[:12]
+
+
 def _check_against_dictionary(fields: ModelAssistedFields) -> None:
     """Refuse a categorical or list value the feature dictionary does not allow.
 
@@ -369,11 +391,8 @@ def extract_model_assisted_with_provenance(
     extraction_model into the row. extract_model_assisted() stays as a thin
     wrapper for callers that only want the fields.
     """
-    user_prompt = (
-        f"Page text (truncated): {page_text[:PAGE_TEXT_LIMIT]}\n\n"
-        f"Image count on page: {image_count}\n"
-        f"Contains animation/video: {has_animation}\n"
-        f"Product family: {product_family}"
+    user_prompt = _user_prompt(
+        page_text, image_count=image_count, has_animation=has_animation, product_family=product_family,
     )
     last_error: Exception | None = None
     for _ in range(retries + 1):

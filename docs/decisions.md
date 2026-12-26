@@ -535,3 +535,21 @@ new capture used to replace the files an earlier row pointed to. The cost is dis
 
 `report.json` names the screenshot of each bank profile, taken from the pages the profile is
 built on. The API used to pick the first image in the bank's folder.
+
+## 2026-12-26: Each labelled row records its prompt
+
+New automatic column `prompt_version`: a hash of the system prompt, the per-page template
+and the text cut (`llm_extractor.PROMPT_VERSION`). `extraction_model` alone could not show
+that two rows were asked different questions. `schema.validate()` warns when labelled rows
+have different versions, a missing one included, and the limitations page says it too. The
+column is `extended`, not `core`: old rows are blank on purpose, and a core column would ask
+every bank for a reason (DR-07). The 51 stored rows are not filled in,
+since their prompt was not recorded. The dictionary goes from 104 to 105 features and
+provenance from 18 to 19; the 32 compared features and every score stay the same.
+
+## 2026-12-26: No claim that a person checked the model's labels
+
+The data-quality report, the limitations and the dictionary said the model-assisted features
+were validated against human labels on a sample. No such check exists in the repository, so
+the sentence is gone. Accuracy was and stays `not_measured`. The 13 rubric features are still
+scored by a person. No figure changes.

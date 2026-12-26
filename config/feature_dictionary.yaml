@@ -44,7 +44,7 @@ extraction_methods:
     description: Produced by an LLM or vision model with the prompt and model version recorded.
     trust: medium
     owner: Stephane
-    requirement: Validated against human labels on a sample; agreement reported (FR-18).
+    requirement: One pinned model for every bank; the model is recorded per row (NFR-02).
   derived:
     description: Computed from other features in this dictionary. Never entered by hand.
     trust: high
@@ -303,6 +303,23 @@ features:
       Comparisons are only fair when every bank was labelled by the same model.
       A dataset mixing models is not invalid, but the mix has to be reported as
       a limitation (D-09) rather than discovered afterwards.
+
+  - name: prompt_version
+    dimension: provenance
+    definition: >
+      Short hash of the labelling prompt that produced the model_assisted fields
+      for this row (llm_extractor.PROMPT_VERSION). Blank when it was not
+      recorded, or when the row's labels come from more than one prompt.
+    type: string
+    extraction: automatic
+    source: derived
+    comparability: cross_language
+    tier: extended
+    required: false
+    nullable: true
+    notes: >
+      Rows labelled with different prompts were asked different questions, even
+      by the same model. schema.validate() warns when a dataset mixes them.
 
   # added after the first real collection run. Two of six rows were
   # unusable - ING rendered as an empty JavaScript shell (16 words, body text was

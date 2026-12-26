@@ -4,6 +4,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -94,7 +95,7 @@ GOOD = {"capture_quality": "ok", "collection_method": "headless_render", "extrac
 OK_TEXT = "Ouvrez votre compte en ligne. " * 100
 
 
-def _collect(monkeypatch, tmp_path, *, status, text, earlier=None, shot=b"new"):
+def _collect(monkeypatch, tmp_path, *, status, text, earlier=None, shot=b"new", labels=None):
     """collect_one on a fake scrape: no network, no browser, no model."""
     def fake_scrape(url, *, screenshot_path, **_):
         if shot:
@@ -105,12 +106,14 @@ def _collect(monkeypatch, tmp_path, *, status, text, earlier=None, shot=b"new"):
                 "collection_method": "headless_render", "robots_allowed": True,
                 "captured_at": "2026-12-25T10:00:00+00:00"}
 
-    def no_model(*_, **__):
-        raise run_collection.LLMExtractionError("off")
+    def model(*_, **__):
+        if labels is None:
+            raise run_collection.LLMExtractionError("off")
+        return labels, "deepseek/m"
 
     monkeypatch.setattr(run_collection, "scrape", fake_scrape)
     monkeypatch.setattr(run_collection, "extract_colours", lambda *_, **__: {})
-    monkeypatch.setattr(run_collection, "extract_model_assisted_with_provenance", no_model)
+    monkeypatch.setattr(run_collection, "extract_model_assisted_with_provenance", model)
     target = _target("https://kbc.be/a") | {"bank_category": "traditional"}
     return run_collection.collect_one(target, 1, raw_dir=tmp_path, earlier=earlier)
 
@@ -121,6 +124,13 @@ def _earlier_files(tmp_path):
     html.write_text("old", encoding="utf-8")
     html.with_suffix(".png").write_bytes(b"old")
     return html
+
+
+def test_a_row_records_its_prompt_only_when_a_model_labelled_it(monkeypatch, tmp_path):
+    labels = SimpleNamespace(model_dump=lambda: {"is_bundled_offer": True})
+    row = _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT, labels=labels)
+    assert row["prompt_version"] == run_collection.PROMPT_VERSION
+    assert _collect(monkeypatch, tmp_path, status=200, text=OK_TEXT)["prompt_version"] is None
 
 
 def test_an_error_page_does_not_replace_a_usable_capture(monkeypatch, tmp_path):
