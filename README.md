@@ -11,6 +11,13 @@ a generated demo site. A proof of concept for ING DACI / Customer AI.
 targets.yaml → robots gate → capture → scoring → analysis → report.json → recommendations → demo site
 ```
 
+**Live demo:** the dashboard on [Streamlit](https://ing-usecase.streamlit.app/) or
+[Render](https://ing-usecase-xobh.onrender.com/). Docker images:
+[`siegried/ing-comparator`](https://hub.docker.com/r/siegried/ing-comparator) (dashboard, web UI and API) and
+[`siegried/ing-comparator-dashboard`](https://hub.docker.com/r/siegried/ing-comparator-dashboard) (health monitoring only).
+The free tiers sleep when nobody uses them: Render takes about a minute to wake, and Streamlit shows a
+button to click first.
+
 ## Run
 
 Prerequisites: Python 3.11, Node 22 (web UI only).
